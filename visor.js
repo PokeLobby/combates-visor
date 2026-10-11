@@ -5,14 +5,16 @@
  * Padre -> visor (postMessage, objeto con campo t):
  *   {t:'iniciar', lado:'p1'|'p2', registro?:bool, oscuro?:bool, velocidad?:'normal'|'rapida'|'instantanea',
  *                 idioma?:'es'|'en', tema?:{fondo,campo,panel,texto,tenue,linea,linea2,acento,fuente,fuenteTitulos},
- *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number}
+ *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number, sesion?:int}
  *   {t:'lineas', lineas:string[]}        // en vivo: se añaden a la cola y se animan
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
  *   {t:'sonido', activo:bool}
  * Visor -> padre:
- *   {t:'listo', cargaMs, recursos}        // motor cargado
+ *   {t:'listo', cargaMs, recursos, capacidades:['reproducido']}  // motor cargado
  *   {t:'estado', estado, turno, alDia}    // alDia = ya ha pintado todo lo recibido
+ *   {t:'reproducido', lineas, turno, sesion}  // ha terminado de animar las `lineas` primeras
+ *                                         // recibidas desde el último iniciar (de esa `sesion`)
  *   {t:'alto', px}                        // para ajustar la altura del iframe
  */
 (function () {
@@ -29,9 +31,16 @@
   function enviar(msg) {
     if (padre && window.parent !== window) window.parent.postMessage(msg, padre);
   }
+  // Líneas recibidas desde el último iniciar (en directo y en repetición).
+  // Al llegar al final de la cola, todas están ya animadas: se avisa con
+  // `reproducido` para que la web enseñe la petición nueva justo entonces y no
+  // mientras el turno todavía se está viendo.
+  var recibidas = 0;
+  var sesion = 0;
   function estado(e) {
     if (!battle) return;
     enviar({ t: 'estado', estado: e, turno: battle.turn, alDia: battle.atQueueEnd, fin: battle.ended });
+    if (e === 'atqueueend') enviar({ t: 'reproducido', lineas: recibidas, turno: battle.turn, sesion: sesion });
   }
   function velocidad(v) {
     if (!battle) return;
@@ -114,14 +123,12 @@
   }
   window.addEventListener('resize', escalar);
 
-  // «Turn N» del campo está escrito a mano en el motor (no sale de BattleText).
+  // «Turn N» del campo está escrito a mano en el
+  // motor (no sale de BattleText): se traduce sobre el DOM (visor-es.js).
   var vigiaTurno = new MutationObserver(function (cambios) {
     if (VisorIdioma.actual !== 'es') return;
     cambios.forEach(function (c) {
-      for (var i = 0; i < c.addedNodes.length; i++) {
-        var n = c.addedNodes[i];
-        if (n.nodeType === 1 && n.classList.contains('turn')) n.textContent = n.textContent.replace(/^Turn /, 'Turno ');
-      }
+      for (var i = 0; i < c.addedNodes.length; i++) VisorIdioma.traducirNodo(c.addedNodes[i]);
     });
   });
 
@@ -153,6 +160,7 @@
     velocidad(opciones.velocidad);
     vigiaTurno.disconnect();
     vigiaTurno.observe($('.battle')[0], { childList: true, subtree: true });
+    vigiaTurno.observe($('.battle-log')[0], { childList: true, subtree: true });
     escalar();
     return battle;
   }
@@ -164,14 +172,26 @@
     var m = ev.data || {};
     switch (m.t) {
     case 'iniciar':
-      opciones = m; ultimoAlto = 0; nuevo(m);
+      opciones = m; ultimoAlto = 0; recibidas = 0; sesion = m.sesion | 0; nuevo(m);
       break;
     case 'lineas':
-      if (!battle) nuevo(opciones);
-      for (var i = 0; i < m.lineas.length; i++) battle.add(m.lineas[i]);
+      if (!Array.isArray(m.lineas)) break;
+      if (!battle) { nuevo(opciones); recibidas = 0; }
+      var alFinal = battle.atQueueEnd;
+      recibidas += m.lineas.length;
+      // Todas a la cola de golpe y luego un solo add(): línea a línea, el motor
+      // llegaría al final de la cola tras cada una que no anima (`|`, `|t:|`)
+      // y avisaría `atqueueend` antes de tiempo.
+      for (var i = 0; i < m.lineas.length - 1; i++) battle.stepQueue.push(m.lineas[i]);
+      if (m.lineas.length) battle.add(m.lineas[m.lineas.length - 1]);
       if (battle.paused) battle.play();
+      // El motor no avisa al salir del final de la cola: se dice aquí que ya
+      // no está al día (si no, la web vería el `alDia` del turno anterior).
+      if (alFinal && !battle.atQueueEnd) estado('cola');
       break;
     case 'repeticion':
+      if (!Array.isArray(m.lineas)) break;
+      recibidas = m.lineas.length;
       nuevo(opciones, m.lineas.slice());
       battle.play();
       break;
@@ -195,7 +215,7 @@
   var carga = Math.round(performance.now() - (window.__t0 || 0));
   if (window.parent !== window) {
     VISOR.padres.forEach(function (o) {
-      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos }, o); } catch (e) {}
+      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, capacidades: ['reproducido'] }, o); } catch (e) {}
     });
   }
   window.__visor = { get battle() { return battle; }, cargaMs: carga };

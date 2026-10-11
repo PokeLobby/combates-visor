@@ -39,7 +39,7 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 
 | `t` | Campos | Qué hace |
 |---|---|---|
-| `iniciar` | `lado` (`p1`\|`p2`; por defecto `p1`), `registro` (bool: enseña el registro de texto), `oscuro` (bool), `velocidad` (`normal`\|`rapida`\|`instantanea`), `idioma` (`es`\|`en`; por defecto el `?lang=` de la URL, y si no, `es`), `tema` (objeto, ver abajo), `avatares` (`{p1?, p2?}`), `altoRegistro` (px, 80-800; por defecto 200), `escalaMax` (1-3; por defecto 2) | Crea un combate vacío. Mandarlo al entrar en un combate y al reconectar. |
+| `iniciar` | `lado` (`p1`\|`p2`; por defecto `p1`), `registro` (bool: enseña el registro de texto), `oscuro` (bool), `velocidad` (`normal`\|`rapida`\|`instantanea`), `idioma` (`es`\|`en`; por defecto el `?lang=` de la URL, y si no, `es`), `tema` (objeto, ver abajo), `avatares` (`{p1?, p2?}`), `altoRegistro` (px, 80-800; por defecto 200), `escalaMax` (1-3; por defecto 2), `sesion` (int; vuelve en `reproducido`) | Crea un combate vacío. Mandarlo al entrar en un combate y al reconectar. |
 | `lineas` | `lineas` (string[]) | **En directo**: añade líneas del protocolo de Showdown (las de `{t:"lineas"}` de la arena, tal cual) a la cola y las anima en orden. Si no se ha mandado `iniciar`, lo hace con las últimas opciones. |
 | `repeticion` | `lineas` (string[]) | Combate entero: lo reinicia y empieza a reproducirlo. |
 | `control` | `accion` (`pausa`\|`seguir`\|`turno`), `n` (int, con `turno`) | Pausa, sigue o salta al turno `n` (repeticiones). |
@@ -61,11 +61,15 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
   `height` del iframe (no hace falta sumar nada).
 - **Registro**: `registro: false` lo oculta (la web tiene el suyo); con `true` sale debajo del
   campo con los colores del tema.
-- **Idioma**: con `es` se cambian unas 180 plantillas de `BattleText` (lo general de un combate:
-  movimientos, cambios, eficacia, críticos, estados, subidas y bajadas, clima, campos, trampas
-  y objetos habituales) y el «Turn N» del campo. Los nombres de Pokémon, movimientos,
-  habilidades y objetos siguen en inglés (el motor no tiene otros), igual que algún texto
-  poco común y las líneas «Format» / «X's team».
+- **Idioma**: con `es` se cambian las plantillas de `BattleText` de lo que sale en un combate
+  normal (movimientos, cambios, eficacia, críticos, fallos, estados y confusión, subidas y
+  bajadas, objetos, habilidades que se activan, protecciones, trampas, clima y campos,
+  megaevolución, Z, Dinamax, teracristal, fin y empate), los mensajes sueltos del simulador
+  (rendición), las etiquetas de la barra de estado (QUE, PAR, DOR, ENV, CON, «Confuso»…), el
+  clima del campo con sus turnos, las fichas emergentes de los Pokémon y del campo, el
+  «Turn N» del campo y el «X's team:» de la vista previa. Con `en`, las originales. Los
+  nombres de Pokémon, movimientos, habilidades y objetos siguen en inglés (el motor no tiene
+  otros), igual que algún texto poco común. Todo está en `visor-es.js`.
 - **`avatares`**: retrato de cada lado. Vale el nombre de un sprite de entrenador de Showdown
   (`red`, `cynthia-gen4`) o su URL (`https://play.pokemonshowdown.com/sprites/trainers/<nombre>.png`).
   Cualquier otra imagen se ignora y se pone uno fijo según el nombre del jugador.
@@ -77,8 +81,9 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 
 | `t` | Campos | Cuándo |
 |---|---|---|
-| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
-| `estado` | `estado` (`playing`\|`paused`\|`turn`\|`ended`\|`callback`\|`error`…), `turno` (int), `alDia` (bool), `fin` (bool) | Cambios del motor. `alDia = true` cuando ha terminado de animar todo lo recibido: **la web debería activar los botones de acción cuando llega `alDia`**, no al recibir la `peticion` (llega antes de que acabe la animación). |
+| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `capacidades` (string[]: `reproducido`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
+| `estado` | `estado` (`playing`\|`paused`\|`turn`\|`atqueueend`\|`cola`\|`ended`\|`callback`\|`error`…), `turno` (int), `alDia` (bool), `fin` (bool) | Cambios del motor. `alDia = true` cuando ha terminado de animar todo lo recibido. Al llegar líneas nuevas con el motor parado al final se manda `cola` con `alDia = false`. |
+| `reproducido` | `lineas` (int), `turno` (int), `sesion` (int, la del último `iniciar`) | Ha terminado de animar las primeras `lineas` líneas recibidas desde el último `iniciar` (las de `lineas` y `repeticion` sumadas). **La web debe enseñar la petición nueva y activar los botones cuando `lineas` alcanza las que ha mandado**, no al recibir la `peticion` de la arena (llega antes que las líneas del turno). Con velocidad `instantanea` llega casi enseguida; si no llega, la web no debe bloquearse (tiempo máximo). |
 | `alto` | `px` (int) | Altura del contenido, para ajustar el `height` del iframe. |
 
 ### Ejemplo en la web
