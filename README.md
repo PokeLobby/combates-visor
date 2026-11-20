@@ -24,6 +24,7 @@ Arena ◀─WebSocket {t:"orden"}─── Web PokeLobby ◀─postMessage {t:"e
 | `visor-config.js` | Orígenes permitidos y modo de sprites. |
 | `visor.css` | Piel (variables de color y fuente de la web) y maquetación. |
 | `visor-es.js` | Textos del registro en español (plantillas de `BattleText`). |
+| `visor-fichas.js` | Fichas emergentes con el equipo del rival y el propio (envuelve `BattleTooltips`, no toca `ps/`). |
 | `fuentes/` | Manrope y Space Grotesk (OFL), las fuentes de la web. |
 | `ps/` | Ficheros del cliente oficial, ya compilados (generados con `tools/build.mjs`). |
 | `ps/VERSION.json` | Commits del cliente y del servidor, fecha y huellas sha256 de lo generado. |

@@ -10,6 +10,10 @@
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
  *   {t:'sonido', activo:bool}
+ *   {t:'rival', nivel:'oculta'|'equipo'|'completa', lado?:'p1'|'p2', equipo?:[{especie, mote?, nivel, objeto?, habilidad?,
+ *                 naturaleza?, movimientos?, evs?, ivs?}]}   // fichas del rival (api-pokemon#79); sin equipo o 'oculta' = como siempre
+ *   {t:'miEquipo', pokemon:[...]}        // side.pokemon de la petición de Showdown: fichas completas de tu equipo
+ *                                        // (ver visor-fichas.js; ambos se recuerdan al reiniciar el combate con 'iniciar')
  * Visor -> padre:
  *   {t:'listo', cargaMs, recursos, capacidades:['reproducido']}  // motor cargado
  *   {t:'estado', estado, turno, alDia}    // alDia = ya ha pintado todo lo recibido
@@ -153,6 +157,7 @@
     // El escalado del motor solo reduce (< 640 px); se cambia por el nuestro.
     window.removeEventListener('resize', battle.onResize);
     parchearLados(battle);
+    VisorFichas.conectar(battle, opciones.lado);
     battle.subscribe(estado);
     if (opciones.lado === 'p2') battle.setViewpoint('p2');
     $(document.body).toggleClass('con-registro', !!opciones.registro);
@@ -201,6 +206,10 @@
       else if (m.accion === 'seguir') battle.play();
       else if (m.accion === 'turno') battle.seekTurn(m.n | 0);
       break;
+    case 'rival':
+      VisorFichas.fijarRival(m); break;
+    case 'miEquipo':
+      VisorFichas.fijarMiEquipo(m.pokemon); break;
     case 'velocidad':
       velocidad(m.v); break;
     case 'sonido':

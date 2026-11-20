@@ -14,7 +14,7 @@ Pokémon Showdown no respalda ni patrocina este proyecto. «Pokémon Showdown» 
 
 | Parte | Origen | Licencia |
 |---|---|---|
-| `index.html`, `visor.js`, `visor-pre.js`, `visor-config.js`, `visor.css`, `visor-es.js`, `tools/` | PokeLobby | AGPLv3 |
+| `index.html`, `visor.js`, `visor-pre.js`, `visor-config.js`, `visor.css`, `visor-es.js`, `visor-fichas.js`, `tools/` | PokeLobby | AGPLv3 |
 | `fuentes/manrope-latin-wght-normal.woff2` | Manrope (The Manrope Project Authors), vía Fontsource | **OFL-1.1** (`fuentes/OFL-Manrope.txt`) |
 | `fuentes/space-grotesk-latin-wght-normal.woff2` | Space Grotesk (The Space Grotesk Project Authors), vía Fontsource | **OFL-1.1** (`fuentes/OFL-SpaceGrotesk.txt`) |
 | `ps/js/battle.js`, `ps/js/battle-tooltips.js` | `battle.ts`, `battle-tooltips.ts` (Guangcong Luo) | MIT (cabecera `@license MIT`) |
