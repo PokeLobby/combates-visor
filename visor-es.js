@@ -338,7 +338,7 @@
     baddreams: { damage: '  ¡[POKEMON] está atormentado!' },
     aftermath: { damage: '  ¡[POKEMON] resultó herido!' },
     zenmode: { transform: '¡Se activó el Modo Daruma!', transformEnd: '¡Se desactivó el Modo Daruma!' },
-    stancechange: { transform: '¡Cambió a Forma Filo!', transformEnd: '¡Cambió a Forma Escudo!' },
+    stancechange: { transform: '¡Cambió a Forma Filo!', transformEnd: '¡Cambió a Forma Escudo!', activate: '  ¡[POKEMON] ha cambiado de posición!' },
     schooling: { transform: '¡[POKEMON] formó un banco!', transformEnd: '¡[POKEMON] deshizo el banco!' },
     slowstart: { start: '  ¡[POKEMON] no rinde todo lo que podría!', end: '  ¡[POKEMON] ya rinde a tope!' },
     truant: { cant: '¡[POKEMON] está holgazaneando!' },
