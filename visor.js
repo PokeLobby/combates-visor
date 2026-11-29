@@ -8,7 +8,7 @@
  *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number, sesion?:int,
  *                 disposicion?:'abajo'|'lado', anchoCampo?:0.4-1}   // 'lado' (con registro): el campo ocupa `anchoCampo` del
  *                                        // ancho y el registro va a su derecha a la altura del campo; sin él, como siempre
- *   {t:'maquetacion', registro?:bool, disposicion?:'abajo'|'lado'|'encima', anchoCampo?:0.4-1, escalaMax?:1-4}   // cambia solo la maquetación (tamaño,
+ *   {t:'maquetacion', registro?:bool, disposicion?:'abajo'|'lado'|'encima', anchoCampo?:0.4-1, escalaMax?:1-4, escalaRegistro?:bool}   // cambia solo la maquetación (tamaño,
  *                                        // registro a un lado o debajo, pantalla completa) SIN reiniciar el combate: el fondo, las
  *                                        // animaciones y el sonido no se repiten. Con 'iniciar' se vuelve a crear el combate.
  *   {t:'lineas', lineas:string[]}        // en vivo: se añaden a la cola y se animan
@@ -175,7 +175,7 @@
   // Disposición «lado» (ui-web#35): el campo ocupa `anchoCampo` del ancho del iframe y el registro va a su derecha, a la
   // altura del campo (no añade alto). Sin ella (o sin registro) todo va como siempre.
   // «encima» (pantalla completa): el registro, si está activo, es un panel sobre el campo.
-  var lado = false, encima = false, anchoCampo = 1;
+  var lado = false, encima = false, anchoCampo = 1, escalaRegistro = false;
   function escalar() {
     if (!battle) return;
     var total = document.documentElement.clientWidth || 640;
@@ -192,6 +192,9 @@
     var st = document.documentElement.style;
     if (lado || encima) { st.setProperty('--v-ancho-campo', ancho + 'px'); st.setProperty('--v-alto-campo', Math.round(360 * s) + 'px'); }
     else { st.removeProperty('--v-ancho-campo'); st.removeProperty('--v-alto-campo'); }
+    // Con escalaRegistro (pantalla completa) el texto del registro crece con el campo, para que se lea cómodo.
+    if (lado && escalaRegistro) st.setProperty('--v-escala-registro', String(Math.max(1, Math.round(s * 85) / 100)));
+    else st.removeProperty('--v-escala-registro');
     $('.visor').toggleClass('ampliado', s > 1.1);
     alto();
   }
@@ -215,6 +218,7 @@
   function maquetar(m, sinEscalar) {
     lado = m.disposicion === 'lado' && !!m.registro;
     encima = m.disposicion === 'encima' && !!m.registro;
+    escalaRegistro = !!m.escalaRegistro;
     if (m.escalaMax) escalaMax = Math.max(1, Math.min(4, Number(m.escalaMax) || 2));
     anchoCampo = Math.max(0.4, Math.min(1, Number(m.anchoCampo) || 0.66));
     $(document.body).toggleClass('con-registro', !!m.registro);
@@ -270,7 +274,7 @@
       opciones = m; ultimoAlto = 0; recibidas = 0; sesion = m.sesion | 0; nuevo(m);
       break;
     case 'maquetacion':
-      opciones = Object.assign({}, opciones, { registro: m.registro, disposicion: m.disposicion, anchoCampo: m.anchoCampo, escalaMax: m.escalaMax || opciones.escalaMax });
+      opciones = Object.assign({}, opciones, { registro: m.registro, disposicion: m.disposicion, anchoCampo: m.anchoCampo, escalaMax: m.escalaMax || opciones.escalaMax, escalaRegistro: m.escalaRegistro });
       maquetar(opciones);
       break;
     case 'lineas':

@@ -85,7 +85,7 @@ body:not(.dark) .battle .turn { color: #332200; background: #fcfaf2; border-colo
   position: static; width: auto; height: var(--v-alto-registro);
   border: 0; border-top: 1px solid var(--v-linea2);
   background: var(--v-fondo); color: var(--v-texto);
-  font-family: var(--v-fuente); font-size: 13px; line-height: 1.45;
+  font-family: var(--v-fuente); font-size: calc(13px * var(--v-escala-registro, 1)); line-height: 1.45;
   scrollbar-width: thin; scrollbar-color: var(--v-linea2) transparent;
 }
 body:not(.con-registro) .battle-log { display: none; }
@@ -111,11 +111,11 @@ body.registro-lado .visor .battle-log {
   margin: 8px -12px 6px; padding: 4px 12px;
   border: 0; border-top: 1px solid var(--v-linea); border-bottom: 1px solid var(--v-linea);
   background: var(--v-panel); color: var(--v-texto);
-  font-family: var(--v-fuente-titulos); font-size: 13px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+  font-family: var(--v-fuente-titulos); font-size: calc(13px * var(--v-escala-registro, 1)); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
 }
 .battle-log .battle-history { color: var(--v-texto); }
 .battle-log small, .battle-log .gray, .battle-log .subtle { color: var(--v-tenue); }
-.battle-log .battle-history small { font-size: 12px; }
+.battle-log .battle-history small { font-size: calc(12px * var(--v-escala-registro, 1)); }
 .battle-log strong { font-weight: 700; }
 .battle-log .chat > strong { color: var(--v-acento); }
 .battle-log a { color: var(--v-acento); }
