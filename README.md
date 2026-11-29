@@ -25,11 +25,30 @@ Arena ◀─WebSocket {t:"orden"}─── Web PokeLobby ◀─postMessage {t:"e
 | `visor.css` | Piel (variables de color y fuente de la web) y maquetación. |
 | `visor-es.js` | Textos del registro en español (plantillas de `BattleText`). |
 | `visor-fichas.js` | Fichas emergentes con el equipo del rival y el propio (envuelve `BattleTooltips`, no toca `ps/`). |
+| `tools/descargar-audio.mjs` | Descarga los gritos (y, con `--musica`, las pistas) a una carpeta lista para subir a R2. |
+| `tools/pruebas-nombres.mjs`, `tools/pruebas-fichas.mjs` | Pruebas sin navegador: `node tools/pruebas-nombres.mjs`. |
 | `fuentes/` | Manrope y Space Grotesk (OFL), las fuentes de la web. |
 | `ps/` | Ficheros del cliente oficial, ya compilados (generados con `tools/build.mjs`). |
 | `ps/VERSION.json` | Commits del cliente y del servidor, fecha y huellas sha256 de lo generado. |
 | `tools/build.mjs`, `tools/fuentes.json` | Build reproducible de `ps/` (qué ficheros y de qué commit). |
 | `render.yaml` | Sitio estático gratis en Render con `frame-ancestors`. |
+
+## Sonido
+
+El motor sabe reproducir los gritos de los Pokémon al entrar y al atacar (`audio/cries/<especie>.mp3`) y
+música de fondo (`audio/<pista>.mp3`). El visor **no** enlaza a servidores ajenos: la carpeta se
+configura en `visor-config.js` (`VISOR.audio`, por defecto vacío = silencio, como siempre).
+
+- Qué hace falta: ~1160 gritos (10,3 MB en total, ~9 KB cada uno) y, opcional, 19 pistas (38 MB).
+  La música queda apagada salvo que la web mande `musica: true`; para no subirla, no se descarga.
+- `node tools/descargar-audio.mjs --medir` cuenta y pesa; `node tools/descargar-audio.mjs --salida audio-r2`
+  los baja (con `--musica`, también las pistas) a una carpeta con la misma estructura que R2.
+  Se sube a `audio/` de `recursos.pokelocke.com` y se pone `audio: 'https://recursos.pokelocke.com/audio/'`.
+- En local, con el visor en `localhost`, `?audio=ps` usa los de Showdown solo para probar.
+- La web manda `{t:'sonido', activo, volumen}`; el visor avisa en `listo` con `audio: true|false`.
+  El navegador puede bloquear la reproducción hasta que el jugador haya tocado la página: el iframe
+  lleva `allow="autoplay"` y el botón de la web cuenta como gesto.
+- Cabecera de caché sugerida en R2: `public, max-age=31536000, immutable` (no cambian).
 
 ## Protocolo `postMessage`
 
@@ -45,7 +64,8 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 | `repeticion` | `lineas` (string[]) | Combate entero: lo reinicia y empieza a reproducirlo. |
 | `control` | `accion` (`pausa`\|`seguir`\|`turno`), `n` (int, con `turno`) | Pausa, sigue o salta al turno `n` (repeticiones). |
 | `velocidad` | `v` (`normal`\|`rapida`\|`instantanea`) | Cambia la velocidad de las animaciones. |
-| `sonido` | `activo` (bool) | Sonido del motor (por defecto silenciado). |
+| `sonido` | `activo` (bool), `volumen` (0-100, por defecto 50), `musica` (bool, por defecto `false`) | Gritos de los Pokémon (y música, apagada por omisión) del motor. Por defecto silenciado. Solo suena si hay `VISOR.audio` (ver «Sonido»). |
+| `nombres` | `movimientos`, `habilidades`, `objetos` (`{id de Showdown: nombre en español}`) | Nombres en español para el registro, el bocadillo de habilidad y las fichas (con `idioma: es`). Mandarlo antes de `iniciar`. El visor no tiene tabla propia: salen de la Wiki de la web. |
 
 ### Aspecto: `tema`, tamaño, registro, idioma y retratos
 
@@ -69,8 +89,11 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
   (rendición), las etiquetas de la barra de estado (QUE, PAR, DOR, ENV, CON, «Confuso»…), el
   clima del campo con sus turnos, las fichas emergentes de los Pokémon y del campo, el
   «Turn N» del campo y el «X's team:» de la vista previa. Con `en`, las originales. Los
-  nombres de Pokémon, movimientos, habilidades y objetos siguen en inglés (el motor no tiene
-  otros), igual que algún texto poco común. Todo está en `visor-es.js`.
+  nombres de Pokémon siguen en inglés (el motor no tiene otros), igual que algún texto poco común.
+  Los de movimientos, habilidades y objetos los manda la web con `nombres` (salen de su Wiki; el
+  visor no tiene tabla propia) y solo se cambian al mostrarlos (registro, bocadillo de habilidad y
+  fichas); los datos del motor no se tocan. Sin `nombres`, o con `en`, salen en inglés. Todo está en
+  `visor-es.js`.
 - **`avatares`**: retrato de cada lado. Vale el nombre de un sprite de entrenador de Showdown
   (`red`, `cynthia-gen4`) o su URL (`https://play.pokemonshowdown.com/sprites/trainers/<nombre>.png`).
   Cualquier otra imagen se ignora y se pone uno fijo según el nombre del jugador.
@@ -82,7 +105,7 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 
 | `t` | Campos | Cuándo |
 |---|---|---|
-| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `capacidades` (string[]: `reproducido`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
+| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `audio` (bool: hay URL base de audio), `capacidades` (string[]: `reproducido`, `sonido`, `nombres`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
 | `estado` | `estado` (`playing`\|`paused`\|`turn`\|`atqueueend`\|`cola`\|`ended`\|`callback`\|`error`…), `turno` (int), `alDia` (bool), `fin` (bool) | Cambios del motor. `alDia = true` cuando ha terminado de animar todo lo recibido. Al llegar líneas nuevas con el motor parado al final se manda `cola` con `alDia = false`. |
 | `reproducido` | `lineas` (int), `turno` (int), `sesion` (int, la del último `iniciar`) | Ha terminado de animar las primeras `lineas` líneas recibidas desde el último `iniciar` (las de `lineas` y `repeticion` sumadas). **La web debe enseñar la petición nueva y activar los botones cuando `lineas` alcanza las que ha mandado**, no al recibir la `peticion` de la arena (llega antes que las líneas del turno). Con velocidad `instantanea` llega casi enseguida; si no llega, la web no debe bloquearse (tiempo máximo). |
 | `alto` | `px` (int) | Altura del contenido, para ajustar el `height` del iframe. |

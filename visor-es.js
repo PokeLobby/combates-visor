@@ -17,8 +17,10 @@
  *  - formato, reglas y «X's team:» de la cabecera del registro;
  *  - «Turn N» del campo (en visor.js, sobre el DOM).
  *
- * Los nombres de Pokémon, movimientos, habilidades y objetos siguen en inglés
- * (vienen del protocolo y de los datos del motor, que no tienen otra lengua).
+ * Los nombres de Pokémon siguen en inglés. Los de movimientos, habilidades y
+ * objetos los manda la web con {t:'nombres'} (salen de su Wiki, no se repiten
+ * aquí) y se cambian solo al MOSTRARLOS: registro, bocadillo de habilidad y
+ * fichas. Los datos del motor (Dex) no se tocan, porque compara nombres.
  *
  * Se activa con ?lang=es en la URL del iframe o con {t:'iniciar', idioma:'es'};
  * con 'en' se restauran las originales.
@@ -520,6 +522,7 @@
     [/\(was /g, '(antes: '],
   ];
   function ficha(html) {
+    html = fichaNombres(html);
     for (var i = 0; i < FICHA.length; i++) html = html.replace(FICHA[i][0], FICHA[i][1]);
     return turnos(html);
   }
@@ -527,6 +530,73 @@
   // ─── Parches sobre el motor (se miran en cada llamada, sin coste en inglés) ─
   var original = null;   // copia de lo que se pisa, para volver al inglés
   var actual = 'en';
+
+  // ─── Nombres de movimientos, habilidades y objetos ───────────────────
+  // Tablas id de Showdown (minúsculas y alfanuméricas) -> nombre en español.
+  var NOMBRES = { mov: {}, hab: {}, obj: {} };
+  var tiene = Object.prototype.hasOwnProperty;
+  function idNombre(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function tabla(src) {
+    var out = {}, n = 0;
+    if (src && typeof src === 'object') {
+      Object.keys(src).forEach(function (k) {
+        var v = src[k];
+        if (n < 6000 && /^[a-z0-9]{1,60}$/.test(k) && typeof v === 'string' && v && v.length <= 60 && !/[<>&]/.test(v)) { out[k] = v; n++; }
+      });
+    }
+    return out;
+  }
+  function fijarNombres(m) {
+    m = m || {};
+    NOMBRES = { mov: tabla(m.movimientos), hab: tabla(m.habilidades), obj: tabla(m.objetos) };
+  }
+  /** tipo: 'mov' | 'hab' | 'obj' | null (se prueba en ese orden). Sin traducción devuelve el nombre tal cual. */
+  function nombreEs(nombre, tipo) {
+    if (typeof nombre !== 'string' || !nombre) return nombre;
+    var id = idNombre(nombre);
+    if (!id) return nombre;
+    var tipos = tipo ? [tipo] : ['mov', 'hab', 'obj'];
+    for (var i = 0; i < tipos.length; i++) {
+      if (tiene.call(NOMBRES[tipos[i]], id)) return NOMBRES[tipos[i]][id];
+    }
+    // «Hidden Power Fire» (generaciones viejas): se traduce la parte de «Hidden Power».
+    if (tipo !== 'hab' && tipo !== 'obj' && id.indexOf('hiddenpower') === 0 && tiene.call(NOMBRES.mov, 'hiddenpower')) {
+      return NOMBRES.mov.hiddenpower + nombre.slice(12);
+    }
+    return nombre;
+  }
+  /** Copia de (args, kwArgs) del protocolo con los nombres que el analizador pinta tal cual (no por `effect()`). */
+  function traducirArgs(a, kw) {
+    var a2 = a, k2 = kw;
+    function pos(i, tipo) {
+      var v = a[i];
+      if (typeof v !== 'string') return;
+      var t = nombreEs(v, tipo);
+      if (t !== v) { if (a2 === a) a2 = a.slice(); a2[i] = t; }
+    }
+    function clave(n, tipo) {
+      var v = kw && kw[n];
+      if (typeof v !== 'string') return;
+      var t = nombreEs(v, tipo);
+      if (t !== v) { if (k2 === kw) k2 = Object.assign({}, kw); k2[n] = t; }
+    }
+    switch (a[0]) {
+    case 'move': pos(2, 'mov'); break;
+    case 'cant': case '-block': pos(3, 'mov'); break;
+    case '-start': if (!/^typechange$/i.test(String(a[2] || ''))) pos(3, 'mov'); break;
+    case '-mega': case '-primal': pos(3, 'obj'); break;
+    }
+    clave('move', 'mov'); clave('item', 'obj');
+    return [a2, k2];
+  }
+  // Nombres dentro del HTML de las fichas emergentes: objeto, habilidad (y la base) y viñetas de movimientos.
+  function fichaNombres(html) {
+    return html
+      .replace(/(<small>Item:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'obj'); })
+      .replace(/(<small>Ability:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
+      .replace(/\(base: ([^)]+)\)/g, function (m, n) { return '(base: ' + nombreEs(n, 'hab') + ')'; })
+      .replace(/(&#8226; )([^<]*?)(?= *<small>| *<br \/>| *$)/g, function (m, p, n) { return p + nombreEs(n, 'mov'); });
+  }
 
   function envolver(proto, nombre, fn) {
     if (!proto || typeof proto[nombre] !== 'function' || proto[nombre].__visorEs) return;
@@ -536,9 +606,17 @@
     proto[nombre] = nuevo;
   }
   if (window.BattleTextParser) {
-    envolver(BattleTextParser.prototype, 'parseArgsInner', function (orig, args) {
+    // Nombres que el analizador pinta tal cual (los demás pasan por effect()).
+    envolver(BattleTextParser.prototype, 'effect', function (orig, args) {
       var s = orig.apply(this, args);
+      if (actual !== 'es' || !s) return s;
+      var e = String(args[0] || '');
+      return nombreEs(s, /^move:/.test(e) ? 'mov' : /^ability:/.test(e) ? 'hab' : /^item:/.test(e) ? 'obj' : null);
+    });
+    envolver(BattleTextParser.prototype, 'parseArgsInner', function (orig, args) {
       var a = args[0];
+      if (actual === 'es' && a && a[0]) args = traducirArgs(a, args[1]);
+      var s = orig.apply(this, args);
       if (actual !== 'es' || !s || !a) return s;
       if (a[0] === '-message' || a[0] === 'message') {
         var t = mensaje(a[1] || '');
@@ -561,6 +639,13 @@
         if (n === 'weatherLeft') s = s.replace(/^(<s>)?([A-Za-z ]+)/, function (m, a, b) { return (a || '') + (CLIMAS[b.trim()] ? CLIMAS[b.trim()] + (b.endsWith(' ') ? ' ' : '') : b); });
         return turnos(s);
       });
+    });
+  }
+  if (window.BattleScene) {
+    // Bocadillo de la habilidad que se activa sobre el Pokémon.
+    envolver(BattleScene.prototype, 'abilityActivateAnim', function (orig, args) {
+      if (actual === 'es' && typeof args[1] === 'string') args[1] = nombreEs(args[1], 'hab');
+      return orig.apply(this, args);
     });
   }
   if (window.PokemonSprite) {
@@ -624,5 +709,5 @@
     };
   }
 
-  window.VisorIdioma = { aplicar: aplicar, traducirNodo: traducirNodo, get actual() { return actual; } };
+  window.VisorIdioma = { aplicar: aplicar, traducirNodo: traducirNodo, fijarNombres: fijarNombres, nombreEs: nombreEs, traducirArgs: traducirArgs, fichaNombres: fichaNombres, get actual() { return actual; } };
 })();

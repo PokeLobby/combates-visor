@@ -9,13 +9,17 @@
  *   {t:'lineas', lineas:string[]}        // en vivo: se añaden a la cola y se animan
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
- *   {t:'sonido', activo:bool}
+ *   {t:'sonido', activo:bool, volumen?:0-100, musica?:bool}   // gritos (y música) del motor; sin VISOR.audio no suena nada
+ *   {t:'nombres', movimientos?:{id:es}, habilidades?:{id:es}, objetos?:{id:es}}   // nombres en español (id de Showdown ->
+ *                                        // nombre) que se pintan en el registro, el bocadillo de habilidad y las fichas;
+ *                                        // mandarlo antes de 'iniciar' (visor-es.js)
  *   {t:'rival', nivel:'oculta'|'equipo'|'completa', lado?:'p1'|'p2', equipo?:[{especie, mote?, nivel, objeto?, habilidad?,
  *                 naturaleza?, movimientos?, evs?, ivs?}]}   // fichas del rival (api-pokemon#79); sin equipo o 'oculta' = como siempre
  *   {t:'miEquipo', pokemon:[...]}        // side.pokemon de la petición de Showdown: fichas completas de tu equipo
  *                                        // (ver visor-fichas.js; ambos se recuerdan al reiniciar el combate con 'iniciar')
  * Visor -> padre:
- *   {t:'listo', cargaMs, recursos, capacidades:['reproducido']}  // motor cargado
+ *   {t:'listo', cargaMs, recursos, audio:bool, capacidades:['reproducido','sonido','nombres']}  // motor cargado;
+ *                                         // audio = hay URL base de audio (si no, la web puede esconder el botón de sonido)
  *   {t:'estado', estado, turno, alDia}    // alDia = ya ha pintado todo lo recibido
  *   {t:'reproducido', lineas, turno, sesion}  // ha terminado de animar las `lineas` primeras
  *                                         // recibidas desde el último iniciar (de esa `sesion`)
@@ -31,6 +35,42 @@
   // Efectos (fx/) siempre desde este sitio: son MIT y pesan poco.
   // Dex.fxPrefix se fija en visor-pre.js (antes de graphics.js).
   BattleSound.setMute(true);
+
+  // ─── Sonido ──────────────────────────────────────────────────────────
+  // El motor pide 'audio/cries/<especie>.mp3' (gritos) y 'audio/<pista>.mp3'
+  // (música) a play.pokemonshowdown.com. Aquí se cambia por la URL base de
+  // VISOR.audio (visor-config.js, una carpeta nuestra: R2). Sin ella no se
+  // pide nada y el visor sigue en silencio. Solo en local (localhost) vale
+  // ?audio=ps (servidor de Showdown, para probar) o ?audio=<URL>.
+  var audioBase = (function () {
+    var v = VISOR.audio || '';
+    var p = q.get('audio');
+    if (p && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) v = p === 'ps' ? 'https://play.pokemonshowdown.com/audio/' : p;
+    if (!/^https?:\/\//.test(v)) return '';
+    return v.replace(/\/*$/, '/');
+  })();
+  var sonido = { activo: false, volumen: 50, musica: false };
+  BattleSound.getSound = function (url) {
+    if (!audioBase || !window.HTMLAudioElement) return undefined;
+    if (this.soundCache[url]) return this.soundCache[url];
+    try {
+      var el = document.createElement('audio');
+      el.preload = 'auto';
+      el.src = audioBase + String(url).replace(/^audio\//, '');
+      el.volume = this.effectVolume / 100;
+      // Sin gesto previo el navegador puede rechazar play() (o el archivo no existe): sin ruido en consola.
+      var play = el.play;
+      el.play = function () { var r = play.apply(this, arguments); if (r && r.catch) r.catch(function () {}); return r; };
+      this.soundCache[url] = el;
+      return el;
+    } catch (e) { return undefined; }
+  };
+  function aplicarSonido() {
+    BattleSound.setEffectVolume(sonido.volumen);
+    BattleSound.setBgmVolume(sonido.musica ? sonido.volumen : 0);
+    BattleSound.setMute(!sonido.activo || !audioBase);
+    if (battle && battle.scene && battle.scene.updateBgm) battle.scene.updateBgm();
+  }
 
   function enviar(msg) {
     if (padre && window.parent !== window) window.parent.postMessage(msg, padre);
@@ -163,6 +203,7 @@
     $(document.body).toggleClass('con-registro', !!opciones.registro);
     $(document.body).toggleClass('dark', !!opciones.oscuro);
     velocidad(opciones.velocidad);
+    aplicarSonido();   // el motor silencia cada combate nuevo: se vuelve a lo que pidió la web
     vigiaTurno.disconnect();
     vigiaTurno.observe($('.battle')[0], { childList: true, subtree: true });
     vigiaTurno.observe($('.battle-log')[0], { childList: true, subtree: true });
@@ -213,7 +254,13 @@
     case 'velocidad':
       velocidad(m.v); break;
     case 'sonido':
-      if (battle) battle.setMute(!m.activo); break;
+      sonido.activo = !!m.activo;
+      if (typeof m.volumen === 'number' && isFinite(m.volumen)) sonido.volumen = Math.max(0, Math.min(100, m.volumen));
+      if (typeof m.musica === 'boolean') sonido.musica = m.musica;
+      aplicarSonido();
+      break;
+    case 'nombres':
+      VisorIdioma.fijarNombres(m); break;
     }
   });
 
@@ -224,7 +271,7 @@
   var carga = Math.round(performance.now() - (window.__t0 || 0));
   if (window.parent !== window) {
     VISOR.padres.forEach(function (o) {
-      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, capacidades: ['reproducido'] }, o); } catch (e) {}
+      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, audio: !!audioBase, capacidades: ['reproducido', 'sonido', 'nombres'] }, o); } catch (e) {}
     });
   }
   window.__visor = { get battle() { return battle; }, cargaMs: carga };

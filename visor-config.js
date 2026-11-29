@@ -13,6 +13,12 @@ window.VISOR = {
   //   'local' = la carpeta ps/sprites/ de este mismo sitio (hay que llenarla, ver README)
   // Se puede forzar con ?recursos=cdn|local en la URL del iframe.
   recursos: 'cdn',
+  // Carpeta con el audio del motor: gritos en cries/<especie>.mp3 y, si se quiere,
+  // música en <pista>.mp3 (ver tools/descargar-audio.mjs). Vacío = sin sonido, como
+  // hasta ahora. Cuando estén subidos a R2: 'https://recursos.pokelocke.com/audio/'.
+  // No apuntar a play.pokemonshowdown.com: no es nuestro servidor. En local se puede
+  // probar con ?audio=ps (solo si el visor corre en localhost).
+  audio: '',
 };
 // Config mínima que espera el motor de Showdown (sin servidor, sin login).
 window.Config = {
