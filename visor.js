@@ -26,6 +26,8 @@
  *   {t:'reproducido', lineas, turno, sesion}  // ha terminado de animar las `lineas` primeras
  *                                         // recibidas desde el último iniciar (de esa `sesion`)
  *   {t:'alto', px}                        // para ajustar la altura del iframe
+ *   {t:'ficha', abierta:bool}             // una ficha emergente (tooltip) se ha abierto o cerrado dentro del visor; la
+ *                                         // web puede apartar sus capas sobre el campo mientras esté abierta (ui-web#35)
  */
 (function () {
   'use strict';
@@ -72,6 +74,26 @@
     BattleSound.setBgmVolume(sonido.musica ? sonido.volumen : 0);
     BattleSound.setMute(!sonido.activo || !audioBase);
     if (battle && battle.scene && battle.scene.updateBgm) battle.scene.updateBgm();
+  }
+
+  // ─── Fichas abiertas: se avisa al padre (el tooltip se pinta aquí dentro, una capa de la web no puede ponerse debajo) ───
+  var fichaAbierta = false, fichaPendiente = false, fichaTimer = null, fichasVigiladas = false;
+  function avisarFicha(a) {
+    fichaPendiente = !!a;
+    if (fichaTimer) return;
+    // Un tick: el motor cierra y vuelve a abrir al cambiar de ficha, no se avisa del parpadeo intermedio.
+    fichaTimer = setTimeout(function () {
+      fichaTimer = null;
+      if (fichaPendiente !== fichaAbierta) { fichaAbierta = fichaPendiente; enviar({ t: 'ficha', abierta: fichaAbierta }); }
+    }, 0);
+  }
+  function vigilarFichas() {
+    if (fichasVigiladas || typeof BattleTooltips === 'undefined') return;
+    fichasVigiladas = true;
+    var cerrar = BattleTooltips.hideTooltip;
+    BattleTooltips.hideTooltip = function () { var r = cerrar.apply(this, arguments); avisarFicha(!!BattleTooltips.elem); return r; };
+    var poner = BattleTooltips.prototype.placeTooltip;
+    BattleTooltips.prototype.placeTooltip = function () { var r = poner.apply(this, arguments); avisarFicha(!!BattleTooltips.elem); return r; };
   }
 
   function enviar(msg) {
@@ -187,6 +209,8 @@
 
   function nuevo(opciones, log) {
     if (battle) { battle.destroy ? battle.destroy() : null; }
+    vigilarFichas();
+    if (fichaAbierta) avisarFicha(false);
     $('.battle').empty(); $('.battle-log').empty();
     VisorIdioma.aplicar(opciones.idioma === 'en' || opciones.idioma === 'es' ? opciones.idioma : idiomaUrl);
     avatares = {
@@ -283,7 +307,7 @@
   var carga = Math.round(performance.now() - (window.__t0 || 0));
   if (window.parent !== window) {
     VISOR.padres.forEach(function (o) {
-      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, audio: !!audioBase, capacidades: ['reproducido', 'sonido', 'nombres'] }, o); } catch (e) {}
+      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, audio: !!audioBase, capacidades: ['reproducido', 'sonido', 'nombres', 'ficha'] }, o); } catch (e) {}
     });
   }
   window.__visor = { get battle() { return battle; }, cargaMs: carga };

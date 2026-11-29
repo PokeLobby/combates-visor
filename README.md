@@ -105,10 +105,11 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 
 | `t` | Campos | Cuándo |
 |---|---|---|
-| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `audio` (bool: hay URL base de audio), `capacidades` (string[]: `reproducido`, `sonido`, `nombres`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
+| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `audio` (bool: hay URL base de audio), `capacidades` (string[]: `reproducido`, `sonido`, `nombres`, `ficha`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
 | `estado` | `estado` (`playing`\|`paused`\|`turn`\|`atqueueend`\|`cola`\|`ended`\|`callback`\|`error`…), `turno` (int), `alDia` (bool), `fin` (bool) | Cambios del motor. `alDia = true` cuando ha terminado de animar todo lo recibido. Al llegar líneas nuevas con el motor parado al final se manda `cola` con `alDia = false`. |
 | `reproducido` | `lineas` (int), `turno` (int), `sesion` (int, la del último `iniciar`) | Ha terminado de animar las primeras `lineas` líneas recibidas desde el último `iniciar` (las de `lineas` y `repeticion` sumadas). **La web debe enseñar la petición nueva y activar los botones cuando `lineas` alcanza las que ha mandado**, no al recibir la `peticion` de la arena (llega antes que las líneas del turno). Con velocidad `instantanea` llega casi enseguida; si no llega, la web no debe bloquearse (tiempo máximo). |
 | `alto` | `px` (int) | Altura del contenido, para ajustar el `height` del iframe. |
+| `ficha` | `abierta` (bool) | Una ficha emergente (tooltip de un Pokémon o del campo) se ha abierto o cerrado. Se pinta dentro del iframe, así que una capa de la web encima del campo la taparía: la web puede esconder sus capas mientras `abierta` sea `true` (ui-web#35). Solo si `capacidades` incluye `ficha`. |
 
 ### Ejemplo en la web
 
