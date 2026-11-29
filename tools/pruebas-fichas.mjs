@@ -20,6 +20,11 @@ ok('completa, sin revelar: todo del equipo congelado, sin PP gastados', () => {
   assert.equal(m.nivel, 50);
 });
 
+ok('el objeto «(exists)» del motor no es un nombre: cae al del equipo congelado o a nada', () => {
+  assert.equal(mezclar(zard, { objeto: '(exists)' }, 'completa').objeto, 'Life Orb');
+  assert.equal(mezclar({ ...zard, objeto: null }, { objeto: '(exists)' }, 'completa').objeto, '');
+});
+
 ok('completa: PP gastados y movimientos vistos los marca el combate', () => {
   const m = mezclar(zard, { movimientos: [['Flare Blitz', 3], ['Dragon Dance', 1]] }, 'completa');
   assert.equal(m.movimientos[0].ppUsados, 3);

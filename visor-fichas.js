@@ -61,7 +61,8 @@
       nivel: f && nivel !== 'oculta' ? f.nivel : 0,
       objeto: '', objetoPerdido: !!vivo.perdido, habilidad: '', habilidadBase: '', movimientos: [],
     };
-    var vi = vivo.objeto && id(vivo.objeto) !== 'none' ? vivo.objeto : '';
+    // «(exists)»: el motor marca así «tiene objeto, no se sabe cuál» (|poke|…|item); no es un nombre.
+    var vi = vivo.objeto && id(vivo.objeto) !== 'none' && id(vivo.objeto) !== 'exists' ? vivo.objeto : '';
     res.objeto = vi || (vivo.perdido ? '' : (rellena ? f.objeto || '' : ''));
     res.habilidad = vivo.habilidad || (rellena ? f.habilidad || '' : '');
     res.habilidadBase = vivo.habilidadBase || (rellena ? f.habilidad || '' : '');
@@ -219,7 +220,10 @@
         }
       }
     } catch (e) { /* ante cualquier duda, la ficha de siempre */ }
-    return origFicha.apply(this, arguments);
+    // Sin objeto conocido el motor escribe «Objeto: (exists)»: se calla mientras se pinta la ficha.
+    var oculto = null;
+    if (cl && typeof cl.item === 'string' && id(cl.item) === 'exists') { oculto = cl.item; cl.item = ''; }
+    try { return origFicha.apply(this, arguments); } finally { if (oculto !== null) cl.item = oculto; }
   };
 
   // Sin estadísticas conocidas (Gen 1-2, o la petición no las trae): no se pinta la línea.
