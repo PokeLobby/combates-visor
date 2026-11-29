@@ -89,6 +89,14 @@ body:not(.dark) .battle .turn { color: #332200; background: #fcfaf2; border-colo
   scrollbar-width: thin; scrollbar-color: var(--v-linea2) transparent;
 }
 body:not(.con-registro) .battle-log { display: none; }
+/* Disposición «encima» (pantalla completa): el registro es un panel sobre el campo, entre las bandas laterales. */
+body.registro-encima .visor { position: relative; }
+body.registro-encima .visor .battle-log {
+  position: absolute; z-index: 60; box-sizing: border-box; overflow-y: auto; width: auto; border-radius: 10px;
+  top: calc(var(--v-alto-campo, 360px) * 0.1); height: calc(var(--v-alto-campo, 360px) * 0.86);
+  left: calc(var(--v-ancho-campo, 640px) * 0.17); width: calc(var(--v-ancho-campo, 640px) * 0.4);
+  border: 1px solid var(--v-linea2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
 /* Disposición «lado»: el registro a la derecha del campo, a su altura, con su propio desplazamiento. */
 body.registro-lado .visor { position: relative; }
 body.registro-lado .visor .battle { width: 640px; }
