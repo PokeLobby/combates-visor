@@ -5,7 +5,9 @@
  * Padre -> visor (postMessage, objeto con campo t):
  *   {t:'iniciar', lado:'p1'|'p2', registro?:bool, oscuro?:bool, velocidad?:'normal'|'rapida'|'instantanea',
  *                 idioma?:'es'|'en', tema?:{fondo,campo,panel,texto,tenue,linea,linea2,acento,fuente,fuenteTitulos},
- *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number, sesion?:int}
+ *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number, sesion?:int,
+ *                 disposicion?:'abajo'|'lado', anchoCampo?:0.4-1}   // 'lado' (con registro): el campo ocupa `anchoCampo` del
+ *                                        // ancho y el registro va a su derecha a la altura del campo; sin él, como siempre
  *   {t:'lineas', lineas:string[]}        // en vivo: se añaden a la cola y se animan
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
@@ -145,9 +147,13 @@
 
   // ─── Tamaño: el campo ocupa el ancho del iframe ──────────────────────
   var escalaMax = 2;
+  // Disposición «lado» (ui-web#35): el campo ocupa `anchoCampo` del ancho del iframe y el registro va a su derecha, a la
+  // altura del campo (no añade alto). Sin ella (o sin registro) todo va como siempre.
+  var lado = false, anchoCampo = 1;
   function escalar() {
     if (!battle) return;
-    var ancho = document.documentElement.clientWidth || 640;
+    var total = document.documentElement.clientWidth || 640;
+    var ancho = lado ? Math.floor(total * anchoCampo) : total;
     var s = Math.min(ancho / 640, escalaMax);
     var $f = battle.scene.$frame;
     if (!$f) return;
@@ -157,6 +163,9 @@
       'margin-bottom': (360 * s - 360) + 'px',
       'margin-left': Math.max(0, (ancho - 640 * s) / 2) + 'px',
     });
+    var st = document.documentElement.style;
+    if (lado) { st.setProperty('--v-ancho-campo', ancho + 'px'); st.setProperty('--v-alto-campo', Math.round(360 * s) + 'px'); }
+    else { st.removeProperty('--v-ancho-campo'); st.removeProperty('--v-alto-campo'); }
     $('.visor').toggleClass('ampliado', s > 1.1);
     alto();
   }
@@ -200,7 +209,10 @@
     VisorFichas.conectar(battle, opciones.lado);
     battle.subscribe(estado);
     if (opciones.lado === 'p2') battle.setViewpoint('p2');
+    lado = opciones.disposicion === 'lado' && !!opciones.registro;
+    anchoCampo = Math.max(0.4, Math.min(1, Number(opciones.anchoCampo) || 0.66));
     $(document.body).toggleClass('con-registro', !!opciones.registro);
+    $(document.body).toggleClass('registro-lado', lado);
     $(document.body).toggleClass('dark', !!opciones.oscuro);
     velocidad(opciones.velocidad);
     aplicarSonido();   // el motor silencia cada combate nuevo: se vuelve a lo que pidió la web

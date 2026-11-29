@@ -89,6 +89,13 @@ body:not(.dark) .battle .turn { color: #332200; background: #fcfaf2; border-colo
   scrollbar-width: thin; scrollbar-color: var(--v-linea2) transparent;
 }
 body:not(.con-registro) .battle-log { display: none; }
+/* Disposición «lado»: el registro a la derecha del campo, a su altura, con su propio desplazamiento. */
+body.registro-lado .visor { position: relative; }
+body.registro-lado .visor .battle { width: 640px; }
+body.registro-lado .visor .battle-log {
+  position: absolute; top: 0; right: 0; left: var(--v-ancho-campo, 66%); width: auto; height: var(--v-alto-campo, 360px);
+  box-sizing: border-box; border-top: 0; border-left: 1px solid var(--v-linea2); overflow-y: auto;
+}
 .battle-log .inner { padding: 6px 12px 0; }
 .battle-log .inner-preempt { padding: 0 12px 6px; }
 .battle-log .message-log h2,
