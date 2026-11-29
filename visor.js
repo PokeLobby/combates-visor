@@ -8,6 +8,9 @@
  *                 avatares?:{p1?:string, p2?:string}, altoRegistro?:int, escalaMax?:number, sesion?:int,
  *                 disposicion?:'abajo'|'lado', anchoCampo?:0.4-1}   // 'lado' (con registro): el campo ocupa `anchoCampo` del
  *                                        // ancho y el registro va a su derecha a la altura del campo; sin él, como siempre
+ *   {t:'maquetacion', registro?:bool, disposicion?:'abajo'|'lado', anchoCampo?:0.4-1}   // cambia solo la maquetación (tamaño,
+ *                                        // registro a un lado o debajo, pantalla completa) SIN reiniciar el combate: el fondo, las
+ *                                        // animaciones y el sonido no se repiten. Con 'iniciar' se vuelve a crear el combate.
  *   {t:'lineas', lineas:string[]}        // en vivo: se añaden a la cola y se animan
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
@@ -207,6 +210,15 @@
     });
   });
 
+  // Maquetación (registro debajo o a un lado, ancho del campo): solo clases y escala, no toca el combate.
+  function maquetar(m, sinEscalar) {
+    lado = m.disposicion === 'lado' && !!m.registro;
+    anchoCampo = Math.max(0.4, Math.min(1, Number(m.anchoCampo) || 0.66));
+    $(document.body).toggleClass('con-registro', !!m.registro);
+    $(document.body).toggleClass('registro-lado', lado);
+    if (!sinEscalar) escalar();
+  }
+
   function nuevo(opciones, log) {
     if (battle) { battle.destroy ? battle.destroy() : null; }
     vigilarFichas();
@@ -233,10 +245,7 @@
     VisorFichas.conectar(battle, opciones.lado);
     battle.subscribe(estado);
     if (opciones.lado === 'p2') battle.setViewpoint('p2');
-    lado = opciones.disposicion === 'lado' && !!opciones.registro;
-    anchoCampo = Math.max(0.4, Math.min(1, Number(opciones.anchoCampo) || 0.66));
-    $(document.body).toggleClass('con-registro', !!opciones.registro);
-    $(document.body).toggleClass('registro-lado', lado);
+    maquetar(opciones, true);
     $(document.body).toggleClass('dark', !!opciones.oscuro);
     velocidad(opciones.velocidad);
     aplicarSonido();   // el motor silencia cada combate nuevo: se vuelve a lo que pidió la web
@@ -255,6 +264,10 @@
     switch (m.t) {
     case 'iniciar':
       opciones = m; ultimoAlto = 0; recibidas = 0; sesion = m.sesion | 0; nuevo(m);
+      break;
+    case 'maquetacion':
+      opciones = Object.assign({}, opciones, { registro: m.registro, disposicion: m.disposicion, anchoCampo: m.anchoCampo });
+      maquetar(opciones);
       break;
     case 'lineas':
       if (!Array.isArray(m.lineas)) break;
@@ -307,7 +320,7 @@
   var carga = Math.round(performance.now() - (window.__t0 || 0));
   if (window.parent !== window) {
     VISOR.padres.forEach(function (o) {
-      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, audio: !!audioBase, capacidades: ['reproducido', 'sonido', 'nombres', 'ficha'] }, o); } catch (e) {}
+      try { window.parent.postMessage({ t: 'listo', cargaMs: carga, recursos: VISOR.recursos, audio: !!audioBase, capacidades: ['reproducido', 'sonido', 'nombres', 'ficha', 'maquetacion'] }, o); } catch (e) {}
     });
   }
   window.__visor = { get battle() { return battle; }, cargaMs: carga };

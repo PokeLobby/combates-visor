@@ -63,6 +63,7 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 | `lineas` | `lineas` (string[]) | **En directo**: añade líneas del protocolo de Showdown (las de `{t:"lineas"}` de la arena, tal cual) a la cola y las anima en orden. Si no se ha mandado `iniciar`, lo hace con las últimas opciones. |
 | `repeticion` | `lineas` (string[]) | Combate entero: lo reinicia y empieza a reproducirlo. |
 | `control` | `accion` (`pausa`\|`seguir`\|`turno`), `n` (int, con `turno`) | Pausa, sigue o salta al turno `n` (repeticiones). |
+| `maquetacion` | `registro` (bool), `disposicion` (`abajo`\|`lado`), `anchoCampo` (0,4-1) | Cambia solo la maquetación (tamaño, registro a un lado o debajo, pantalla completa) sin reiniciar el combate: el fondo, las animaciones y el sonido no se repiten. `iniciar` sí recrea el combate (y sortea otro fondo). Solo si `capacidades` incluye `maquetacion`. |
 | `velocidad` | `v` (`normal`\|`rapida`\|`instantanea`) | Cambia la velocidad de las animaciones. |
 | `sonido` | `activo` (bool), `volumen` (0-100, por defecto 50), `musica` (bool, por defecto `false`) | Gritos de los Pokémon (y música, apagada por omisión) del motor. Por defecto silenciado. Solo suena si hay `VISOR.audio` (ver «Sonido»). |
 | `nombres` | `movimientos`, `habilidades`, `objetos` (`{id de Showdown: nombre en español}`) | Nombres en español para el registro, el bocadillo de habilidad y las fichas (con `idioma: es`). Mandarlo antes de `iniciar`. El visor no tiene tabla propia: salen de la Wiki de la web. |
@@ -105,7 +106,7 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 
 | `t` | Campos | Cuándo |
 |---|---|---|
-| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `audio` (bool: hay URL base de audio), `capacidades` (string[]: `reproducido`, `sonido`, `nombres`, `ficha`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
+| `listo` | `cargaMs` (int), `recursos` (`cdn`\|`local`), `audio` (bool: hay URL base de audio), `capacidades` (string[]: `reproducido`, `sonido`, `nombres`, `ficha`, `maquetacion`) | Motor cargado. Se manda a todos los orígenes de `VISOR.padres` (solo lo recibe el que coincide). Esperar a este mensaje antes de mandar nada. |
 | `estado` | `estado` (`playing`\|`paused`\|`turn`\|`atqueueend`\|`cola`\|`ended`\|`callback`\|`error`…), `turno` (int), `alDia` (bool), `fin` (bool) | Cambios del motor. `alDia = true` cuando ha terminado de animar todo lo recibido. Al llegar líneas nuevas con el motor parado al final se manda `cola` con `alDia = false`. |
 | `reproducido` | `lineas` (int), `turno` (int), `sesion` (int, la del último `iniciar`) | Ha terminado de animar las primeras `lineas` líneas recibidas desde el último `iniciar` (las de `lineas` y `repeticion` sumadas). **La web debe enseñar la petición nueva y activar los botones cuando `lineas` alcanza las que ha mandado**, no al recibir la `peticion` de la arena (llega antes que las líneas del turno). Con velocidad `instantanea` llega casi enseguida; si no llega, la web no debe bloquearse (tiempo máximo). |
 | `alto` | `px` (int) | Altura del contenido, para ajustar el `height` del iframe. |
