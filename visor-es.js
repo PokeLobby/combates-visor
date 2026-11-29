@@ -332,6 +332,7 @@
     airlock: { start: '  Han desaparecido los efectos del tiempo atmosférico.' },
     disguise: { block: '  ¡El disfraz ha hecho de señuelo!', transform: '¡El disfraz de [POKEMON] se ha roto!' },
     iceface: { activate: '  ¡La Cara de Hielo protege a [POKEMON]!' },
+    battlebond: { activate: '  ¡El vínculo de [POKEMON] se ha fortalecido!' },
     illusion: { end: '  ¡La ilusión de [POKEMON] se ha desvanecido!' },
     baddreams: { damage: '  ¡[POKEMON] está atormentado!' },
     aftermath: { damage: '  ¡[POKEMON] resultó herido!' },
