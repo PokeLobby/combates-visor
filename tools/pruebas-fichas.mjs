@@ -2,7 +2,7 @@
 // Pruebas de la parte pura de visor-fichas.js (sin navegador): node tools/pruebas-fichas.mjs
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const { mezclar, statsReales, asignar } = createRequire(import.meta.url)('../visor-fichas.js');
+const { mezclar, statsReales, asignar, emparejarPropio, descripcionParcheada, PARCHEADAS } = createRequire(import.meta.url)('../visor-fichas.js');
 
 const zard = {
   especie: 'Charizard', mote: 'Fuego', nivel: 50, objeto: 'Life Orb', habilidad: 'Blaze',
@@ -106,6 +106,47 @@ ok('asignar: revelados y pendientes, con repetidos y formas', () => {
   assert.deepEqual(r.por, [2, 0]);
   assert.deepEqual(r.pend, [1]);
   assert.deepEqual(asignar(eq, [{ base: 'pikachu', nivel: 50 }], baseDe).por, [-1]);
+});
+
+ok('emparejarPropio: los que no han salido (vista previa, sin ident) se casan por especie y nivel', () => {
+  const propios = [
+    { ident: 'p1: Tyranitar', details: 'Tyranitar, L50, F' },
+    { ident: 'p1: Snorlax', details: 'Snorlax, L50, M' },
+    { ident: 'p1: Gengar', details: 'Gengar, L50, F' },
+  ];
+  // Solo ha salido Tyranitar; el motor crea los demás desde |poke| sin ident (y sin género si lo oculta).
+  const clientes = [
+    { ident: 'p1: Tyranitar', details: 'Tyranitar, L50, F' },
+    { ident: '', details: 'Snorlax, L50' },
+    { ident: '', details: 'Gengar, L50, F' },
+  ];
+  assert.deepEqual(emparejarPropio(clientes, propios), [0, 1, 2]);
+  // Orden distinto en la petición (tras cambiar de lugar) y megaevolucionado: el ident manda.
+  const mega = [{ ident: 'p1: Tyranitar', details: 'Tyranitar-Mega, L50, F' }, { ident: '', details: 'Gengar, L50, F' }, { ident: '', details: 'Snorlax, L50, M' }];
+  assert.deepEqual(emparejarPropio(mega, [propios[2], propios[0], propios[1]]), [1, 0, 2]);
+});
+
+ok('emparejarPropio: dos de la misma especie y nivel se reparten por orden; sin pareja = -1', () => {
+  const dos = [{ ident: 'p1: Blissey', details: 'Blissey, L50, F' }, { ident: 'p1: Blissey', details: 'Blissey, L50, F' }];
+  assert.deepEqual(emparejarPropio([{ ident: '', details: 'Blissey, L50, F' }, { ident: '', details: 'Blissey, L50, F' }, { ident: '', details: 'Blissey, L50, F' }], dos), [0, 1, -1]);
+  assert.deepEqual(emparejarPropio([{ ident: '', details: 'Mew, L50' }], dos), [-1]);
+});
+
+ok('descripcionParcheada: lo que hace la arena, salvo en la especie que conserva el original', () => {
+  assert.match(descripcionParcheada('Disguise', 'Snorlax', 'es'), /1\/8 de sus PS/);
+  assert.match(descripcionParcheada('disguise', 'Mimikyu', 'en'), /1\/8 of its max HP/);
+  assert.equal(descripcionParcheada('Battle Bond', 'Greninja-Bond', 'es'), '');
+  assert.match(descripcionParcheada('Battle Bond', 'Greninja', 'es'), /Ataque/);
+  assert.equal(descripcionParcheada('Gulp Missile', 'Cramorant-Gulping', 'es'), '');
+  assert.equal(descripcionParcheada('Stance Change', 'Aegislash-Blade', 'es'), '');
+  assert.equal(descripcionParcheada('Intimidate', 'Gyarados', 'es'), '');
+  assert.match(descripcionParcheada('Embody Aspect (Teal)', 'Ogerpon', 'es'), /\+1/);
+});
+
+ok('PARCHEADAS: las 17 ids de formatos.ts (14 habilidades) tienen texto en los dos idiomas', () => {
+  const ids = ['disguise', 'iceface', 'battlebond', 'gulpmissile', 'stancechange', 'hungerswitch', 'terashift', 'teraformzero', 'shieldsdown', 'powerconstruct', 'schooling', 'zerotohero', 'commander', 'embodyaspectteal', 'embodyaspecthearthflame', 'embodyaspectwellspring', 'embodyaspectcornerstone'];
+  assert.deepEqual(Object.keys(PARCHEADAS).sort(), ids.sort());
+  for (const k of ids) assert.ok(PARCHEADAS[k].es.length > 20 && PARCHEADAS[k].en.length > 20, k);
 });
 
 console.log(`${n} pruebas correctas`);

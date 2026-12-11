@@ -130,3 +130,9 @@ body.registro-lado .visor .battle-log {
 }
 .creditos:hover { opacity: 1; }
 .creditos a { color: inherit; }
+
+/* ─── Fichas: descripción de la habilidad (visor-fichas.js) ─────────────── */
+#tooltipwrapper .tooltip .ficha-desc {
+  display: block; margin: 1px 0 3px; max-width: 100%; white-space: normal;
+  font-size: 11px; line-height: 1.3; color: #555;
+}

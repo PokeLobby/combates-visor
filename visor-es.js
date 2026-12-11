@@ -346,7 +346,7 @@
     powerconstruct: { activate: '  ¡Las células de [POKEMON] se están reuniendo!' },
     terashift: { activate: '  ¡[POKEMON] adopta el tipo de su Poder Oculto!' },
     teraformzero: { start: '  ¡[POKEMON] deja el clima y el terreno a cero!' },
-    commander: { activate: '  ¡[POKEMON] se ha metido en [SOURCE]!' },
+    commander: { activate: '  ¡[POKEMON] se ha metido en [TARGET]!' },
     slowstart: { start: '  ¡[POKEMON] no rinde todo lo que podría!', end: '  ¡[POKEMON] ya rinde a tope!' },
     truant: { cant: '¡[POKEMON] está holgazaneando!' },
     neutralizinggas: { start: '  ¡Un gas reactivo se propaga por la zona!', end: '  ¡Han desaparecido los efectos del gas reactivo!' },
@@ -495,6 +495,7 @@
     [/<small>HP:<\/small>/g, '<small>PS:</small>'],
     [/\(fainted\)/g, '(debilitado)'],
     [/<small>Ability:<\/small>/g, '<small>Habilidad:</small>'],
+    [/<small>Mega ability:<\/small>/g, '<small>Habilidad al megaevolucionar:</small>'],
     [/<small>Possible abilities:<\/small>/g, '<small>Habilidades posibles:</small>'],
     [/<small>Item:<\/small> None/g, '<small>Objeto:</small> Ninguno'],
     [/<small>Item:<\/small>/g, '<small>Objeto:</small>'],
@@ -556,6 +557,24 @@
   function fijarNombres(m) {
     m = m || {};
     NOMBRES = { mov: tabla(m.movimientos), hab: tabla(m.habilidades), obj: tabla(m.objetos) };
+    DESCRIPCIONES = tablaDescripciones(m.descripciones && m.descripciones.habilidades);
+  }
+  // Descripciones cortas (en español, de la Wiki) de las habilidades, para las fichas: id -> texto sin HTML.
+  var DESCRIPCIONES = {};
+  function tablaDescripciones(src) {
+    var out = {}, n = 0;
+    if (src && typeof src === 'object') {
+      Object.keys(src).forEach(function (k) {
+        var v = src[k];
+        if (n < 3000 && /^[a-z0-9]{1,60}$/.test(k) && typeof v === 'string' && v && v.length <= 400 && !/[<>]/.test(v)) { out[k] = v; n++; }
+      });
+    }
+    return out;
+  }
+  /** Descripción en español de una habilidad (id de Showdown o nombre), o '' si la web no la ha mandado. */
+  function descripcionHabilidad(nombre) {
+    var id = idNombre(nombre || '');
+    return id && tiene.call(DESCRIPCIONES, id) ? DESCRIPCIONES[id] : '';
   }
   /** tipo: 'mov' | 'hab' | 'obj' | null (se prueba en ese orden). Sin traducción devuelve el nombre tal cual. */
   function nombreEs(nombre, tipo) {
@@ -600,7 +619,7 @@
   function fichaNombres(html) {
     return html
       .replace(/(<small>Item:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'obj'); })
-      .replace(/(<small>Ability:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
+      .replace(/(<small>(?:Mega a|A)bility:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
       .replace(/\(base: ([^)]+)\)/g, function (m, n) { return '(base: ' + nombreEs(n, 'hab') + ')'; })
       .replace(/(&#8226; )([^<]*?)(?= *<small>| *<br \/>| *$)/g, function (m, p, n) { return p + nombreEs(n, 'mov'); });
   }
@@ -716,5 +735,5 @@
     };
   }
 
-  window.VisorIdioma = { aplicar: aplicar, traducirNodo: traducirNodo, fijarNombres: fijarNombres, nombreEs: nombreEs, traducirArgs: traducirArgs, fichaNombres: fichaNombres, get actual() { return actual; } };
+  window.VisorIdioma = { aplicar: aplicar, traducirNodo: traducirNodo, fijarNombres: fijarNombres, descripcionHabilidad: descripcionHabilidad, nombreEs: nombreEs, traducirArgs: traducirArgs, fichaNombres: fichaNombres, get actual() { return actual; } };
 })();

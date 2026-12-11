@@ -92,4 +92,25 @@ ok('fijarNombres descarta basura (HTML, claves raras)', () => {
   assert.equal(V.nombreEs('toString', 'mov'), 'toString');
 });
 
+ok('Comandar: el aviso nombra al anfitrión (no queda «[SOURCE]») y sale en español', () => {
+  const t = texto(['|-activate|p1a: Pikachu|ability: Commander|[of] p1b: Snorlax']);
+  assert.match(t, /Pikachu se ha metido en Snorlax/, t);
+  assert.doesNotMatch(t, /SOURCE|TARGET/, t);
+});
+
+ok('descripciones de habilidad: solo texto sin HTML, por id', () => {
+  V.fijarNombres({ descripciones: { habilidades: { intimidate: 'Baja el Ataque rival.', malo: '<b>x</b>', 'a b': 'x' } } });
+  assert.equal(V.descripcionHabilidad('Intimidate'), 'Baja el Ataque rival.');
+  assert.equal(V.descripcionHabilidad('malo'), '');
+  assert.equal(V.descripcionHabilidad('Pressure'), '');
+  V.fijarNombres({});
+  assert.equal(V.descripcionHabilidad('Intimidate'), '');
+});
+
+ok('ficha: la habilidad de la Mega se traduce como la normal', () => {
+  V.fijarNombres({ habilidades: { toughclaws: 'Garras Duras' } });
+  const h = V.fichaNombres('<small>Mega ability:</small> Tough Claws<span class="ficha-desc">x</span>');
+  assert.match(h, /Mega ability:<\/small> Garras Duras<span/, h);
+});
+
 console.log(n + ' pruebas');

@@ -15,12 +15,14 @@
  *   {t:'repeticion', lineas:string[]}    // combate entero, empieza a reproducir
  *   {t:'control', accion:'pausa'|'seguir'|'turno', n?:int}
  *   {t:'sonido', activo:bool, volumen?:0-100, musica?:bool}   // gritos (y música) del motor; sin VISOR.audio no suena nada
- *   {t:'nombres', movimientos?:{id:es}, habilidades?:{id:es}, objetos?:{id:es}}   // nombres en español (id de Showdown ->
- *                                        // nombre) que se pintan en el registro, el bocadillo de habilidad y las fichas;
+ *   {t:'nombres', movimientos?:{id:es}, habilidades?:{id:es}, objetos?:{id:es}, descripciones?:{habilidades:{id:texto}}}
+ *                                        // nombres en español (id de Showdown -> nombre) que se pintan en el registro, el
+ *                                        // bocadillo de habilidad y las fichas, y descripción breve de cada habilidad para la
+ *                                        // ficha (las que la arena cambia llevan su propio texto, ver visor-fichas.js);
  *                                        // mandarlo antes de 'iniciar' (visor-es.js)
  *   {t:'rival', nivel:'oculta'|'equipo'|'completa', lado?:'p1'|'p2', equipo?:[{especie, mote?, nivel, objeto?, habilidad?,
  *                 naturaleza?, movimientos?, evs?, ivs?}]}   // fichas del rival (api-pokemon#79); sin equipo o 'oculta' = como siempre
- *   {t:'miEquipo', pokemon:[...]}        // side.pokemon de la petición de Showdown: fichas completas de tu equipo
+ *   {t:'miEquipo', pokemon:[...]}        // side.pokemon de la petición de Showdown (con habilidadMega si la arena la anota): fichas completas de tu equipo
  *                                        // (ver visor-fichas.js; ambos se recuerdan al reiniciar el combate con 'iniciar')
  * Visor -> padre:
  *   {t:'listo', cargaMs, recursos, audio:bool, capacidades:['reproducido','sonido','nombres']}  // motor cargado;

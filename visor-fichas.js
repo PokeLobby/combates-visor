@@ -104,7 +104,92 @@
     return { por: por, pend: pend };
   }
 
-  var Puro = { id: id, statsReales: statsReales, mezclar: mezclar, asignar: asignar, nivelValido: nivelValido };
+  // ─── Habilidades que la arena cambia (api-pokemon#95, #96, #97, #101) ───
+  // Lo que hacen AQUÍ, no el texto original de la especie. `nativa(especie)` = esa especie conserva el comportamiento de
+  // Showdown/de los juegos (Greninja-Bond, Cramorant, Aegislash): ahí vale la descripción normal de la web.
+  var esGreninja = function (e) { return /^greninja-?(bond|ash)/i.test(e); };
+  var esCramorant = function (e) { return /^cramorant/i.test(e); };
+  var esAegislash = function (e) { return /^aegislash/i.test(e); };
+  var PARCHEADAS = {
+    disguise: {
+      es: 'El primer ataque que recibe no le hace daño, pero pierde 1/8 de sus PS máximos. Solo una vez por combate. No cambia de forma.',
+      en: 'The first attack that hits it does no damage, but it loses 1/8 of its max HP. Once per battle. No forme change.' },
+    iceface: {
+      es: 'El primer ataque físico que recibe no le hace daño. Una sola vez por combate (no vuelve al retirarse y volver a salir), salvo que empiece a granizar o nevar. No cambia de forma.',
+      en: 'The first physical attack that hits it does no damage. Once per battle (it does not come back on switching), unless hail or snow starts. No forme change.' },
+    battlebond: {
+      es: 'Al debilitar a un rival con un ataque sube +1 Ataque, At. Esp. y Velocidad. Una vez por combate. No cambia de forma.',
+      en: 'After knocking out a foe with a move: +1 Attack, Sp. Atk and Speed. Once per battle. No forme change.', nativa: esGreninja },
+    gulpmissile: {
+      es: 'Surf (o el primer turno de Buceo) le hace atrapar una presa. El siguiente ataque que le dañe pierde 1/4 de sus PS máximos y, además, -1 Defensa (si atrapó con más del 50 % de PS) o parálisis (con el 50 % o menos). Se pierde al retirarse. No cambia de forma.',
+      en: 'Surf (or the first turn of Dive) makes it catch prey. The next attacker that damages it loses 1/4 of its max HP and gets -1 Defense (caught above 50% HP) or paralysis (50% or less). Lost on switching. No forme change.', nativa: esCramorant },
+    stancechange: {
+      es: 'Sale en modo escudo (la mayor de Def/Atq y de Def. Esp./At. Esp. va a las defensas). Antes de atacar con daño pasa a modo filo (al revés) y vuelve a escudo con un movimiento de protección. Intercambia las estadísticas de verdad; megaevolucionado no tiene posturas. No cambia de forma.',
+      en: 'Starts in shield mode (the higher of each Atk/Def pair goes to the defenses). Before a damaging move it switches to blade mode (the reverse) and back to shield with a protection move. Real stat swap; no stances once Mega Evolved. No forme change.', nativa: esAegislash },
+    schooling: {
+      es: 'Con nivel 20 o más y más de la mitad de sus PS, forma banco: Ataque y At. Esp. x1,5 cuando ataca. Se revisa al entrar y al final de cada turno. Megaevolucionado, sin efecto. No cambia de forma.',
+      en: 'At level 20+ and above half HP it forms a school: Attack and Sp. Atk x1.5 when it attacks. Checked on entry and at the end of each turn. No effect once Mega Evolved. No forme change.' },
+    zerotohero: {
+      es: 'Tras retirarse una vez del campo (debilitarse no cuenta), su Ataque y At. Esp. x1,5 al volver y el resto del combate. Megaevolucionado, sin efecto. No cambia de forma.',
+      en: 'After switching out once (fainting does not count), its Attack and Sp. Atk are x1.5 on returning and for the rest of the battle. No effect once Mega Evolved. No forme change.' },
+    commander: {
+      es: 'En dobles, se oculta dentro de un aliado compatible (45 especies, en su forma base), que gana +2 en Atq, Def, At. Esp., Def. Esp. y Vel. Si cae el de dentro, el anfitrión conserva las subidas. En individuales no hace nada.',
+      en: 'In doubles it hides inside a compatible ally (45 species, base forme), which gets +2 Atk, Def, Sp. Atk, Sp. Def and Speed. If the hidden one faints the host keeps the boosts. No effect in singles.' },
+    shieldsdown: {
+      es: 'Con más de la mitad de sus PS es inmune a los problemas de estado y al bostezo. Con la mitad o menos, una vez por salida al campo: +1 Atq, At. Esp. y Vel y -1 Def y Def. Esp., y pierde la inmunidad. No cambia de forma.',
+      en: 'Above half HP it is immune to status conditions and Yawn. At half HP or less, once per entry: +1 Atk, Sp. Atk, Speed and -1 Def, Sp. Def, and it loses the immunity. No forme change.' },
+    powerconstruct: {
+      es: 'Al final del turno, con la mitad de sus PS o menos (y sin Anticura), recupera la mitad de sus PS máximos. Una sola vez por combate. No cambia de forma.',
+      en: 'At the end of the turn, at half HP or less (and not under Heal Block), it restores half its max HP. Once per battle. No forme change.' },
+    hungerswitch: {
+      es: 'Cada turno alterna entre modo normal y hambriento (empieza en normal). Solo afecta a Rueda Aural: Eléctrico en normal, Siniestro en hambriento. No cambia de forma.',
+      en: 'Switches between normal and hangry mode every turn (starts normal). Only affects Aura Wheel: Electric when normal, Dark when hangry. No forme change.' },
+    terashift: {
+      es: 'Al entrar al campo pasa a ser de un solo tipo: el de su Poder Oculto (según sus IV). No cambia de forma.',
+      en: 'On entering the field it becomes a single type: that of its Hidden Power (from its IVs). No forme change.' },
+    teraformzero: {
+      es: 'Al entrar al campo anula el clima y el campo activos.',
+      en: 'On entering the field it removes any active weather and terrain.' },
+  };
+  ['embodyaspectteal', 'embodyaspecthearthflame', 'embodyaspectwellspring', 'embodyaspectcornerstone'].forEach(function (k) {
+    PARCHEADAS[k] = {
+      es: 'Una vez por combate, al entrar sube +1 una estadística al azar (Atq, Def, At. Esp., Def. Esp. o Vel; salta las que están en +6). Sin teracristalizar.',
+      en: 'Once per battle, on entering it raises one random stat (Atk, Def, Sp. Atk, Sp. Def or Speed; skips stats already at +6) by 1. No Terastallization needed.' };
+  });
+  /** Descripción de la arena de una habilidad para esa especie ('' si no la cambia o la especie la conserva). */
+  function descripcionParcheada(idHab, especie, idioma) {
+    var p = PARCHEADAS[id(idHab)];
+    if (!p) return '';
+    if (p.nativa && p.nativa(String(especie || ''))) return '';
+    return idioma === 'es' ? p.es : p.en;
+  }
+
+  /**
+   * Qué entrada de la petición (`propios`, [{ident, details}]) es cada Pokémon del lado en el motor (`clientes`,
+   * en el orden de side.pokemon). Los que no han salido (vista previa de equipo) llegan SIN ident: se casan por
+   * especie y nivel, por orden. Devuelve un índice de `propios` por cliente (-1 si no hay).
+   */
+  function claveDetalles(d) {
+    var t = String(d || '').split(',').map(function (s) { return s.trim(); });
+    var nivel = 100;
+    t.forEach(function (x) { var m = /^L(\d+)$/.exec(x); if (m) nivel = +m[1]; });
+    return id(t[0]) + '|' + nivel;
+  }
+  function emparejarPropio(clientes, propios) {
+    var usado = [], por = clientes.map(function () { return -1; }), i, k;
+    for (i = 0; i < clientes.length; i++) {
+      if (!clientes[i].ident) continue;
+      for (k = 0; k < propios.length; k++) if (!usado[k] && propios[k].ident === clientes[i].ident) { usado[k] = true; por[i] = k; break; }
+    }
+    for (i = 0; i < clientes.length; i++) {
+      if (por[i] >= 0) continue;
+      var c = claveDetalles(clientes[i].details);
+      for (k = 0; k < propios.length; k++) if (!usado[k] && claveDetalles(propios[k].details) === c) { usado[k] = true; por[i] = k; break; }
+    }
+    return por;
+  }
+
+  var Puro = { id: id, statsReales: statsReales, mezclar: mezclar, asignar: asignar, nivelValido: nivelValido, descripcionParcheada: descripcionParcheada, emparejarPropio: emparejarPropio, PARCHEADAS: PARCHEADAS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Puro;
   if (!raiz || !raiz.BattleTooltips) { if (raiz) raiz.VisorFichas = Puro; return; }
 
@@ -155,6 +240,11 @@
     o.fainted = cl ? !!cl.fainted : false;
     o.item = m.objeto;
     o.ability = m.habilidad; o.baseAbility = m.habilidadBase;
+    // Habilidad al megaevolucionar (la del equipo congelado, si la web la manda, o la oficial de la Mega).
+    var mh = megaHabilidad(f.especie, m.objeto, f.habilidadMega);
+    var yaMega = !!cl && /-mega/i.test(cl.speciesForme || '');
+    if (yaMega) { if (mh && !(cl.ability)) { o.ability = mh; o.baseAbility = mh; } }
+    else o.__megaHab = mh;
     o.moves = [];
     var base = batalla.dex.species.get(f.especie).baseStats;
     var s = batalla.gen >= 3 ? statsReales(base, f.nivel, f.evs, f.ivs, raiz.BattleNatures && raiz.BattleNatures[f.naturaleza]) : null;
@@ -174,6 +264,7 @@
     o.ability = mon.ability || mon.baseAbility || ''; o.baseAbility = mon.baseAbility || mon.ability || '';
     o.moves = [];
     o.stats = mon.stats || null; o.__sinStats = !mon.stats;
+    o.__megaHab = mon.habilidadMega || '';
     o.teraType = mon.teraType; o.terastallized = mon.terastallized || '';
     o.__movs = (mon.moves || []).map(function (mv) { return batalla.dex.moves.get(mv).name; });
     return o;
@@ -183,9 +274,27 @@
     try { mio = mioCrudo.map(servidorPropio); } catch (e) { mio = []; }
     batalla.myPokemon = mio.length ? mio : null;
   }
+  // El motor crea los Pokémon que aún no han salido desde la vista previa de equipo SIN ident: se casan por especie y nivel.
   function propioDe(cl) {
-    for (var i = 0; i < mio.length; i++) if (mio[i].ident === cl.ident) return mio[i];
-    return null;
+    for (var i = 0; i < mio.length; i++) if (cl.ident && mio[i].ident === cl.ident) return mio[i];
+    if (!cl.side || !Array.isArray(mioCrudo) || mioCrudo.length !== mio.length) return null;
+    var j = cl.side.pokemon.indexOf(cl);
+    if (j < 0) return null;
+    var por = emparejarPropio(cl.side.pokemon.map(function (p) { return { ident: p.ident, details: p.details }; }),
+      mioCrudo.map(function (p) { return { ident: String(p.ident || ''), details: p.details }; }));
+    return por[j] >= 0 ? mio[por[j]] : null;
+  }
+
+  // Habilidad que tendrá al megaevolucionar: la configurada (si hay) o la oficial de la Mega de su piedra.
+  function megaHabilidad(especie, objeto, propia) {
+    if (!objeto || batalla.gen < 6) return '';
+    var it = batalla.dex.items.get(objeto), ms = it && it.exists ? it.megaStone : null;
+    if (!ms) return '';
+    var forma = typeof ms === 'string' ? ms : ms[batalla.dex.species.get(especie).baseSpecies] || ms[especie];
+    if (!forma) return '';
+    if (propia) return String(propia);
+    var sp = batalla.dex.species.get(forma);
+    return sp && sp.exists && sp.abilities ? sp.abilities['0'] || '' : '';
   }
 
   function bloqueMovs(tt, lista) {
@@ -197,13 +306,16 @@
   var origFicha = BattleTooltips.prototype.showPokemonTooltip;
   /** La ficha del motor con lo nuestro: sin PS exactos del rival y con los movimientos y sus PP. */
   function componer(tt, cl, sv, activo, ilusion, ocultarPs) {
-    var html = origFicha.call(tt, cl, sv, activo, ilusion);
+    var html = origFicha.call(tt, cl, sv, activo, ilusion).replace(/\u0001 \/ /g, '').replace(/\u0001/g, '');
     if (sv && ocultarPs) html = html.replace(' (' + sv.hp + '/' + sv.maxhp + ')', '');
     if (sv && sv.__movs) {
       // Los movimientos vistos en el combate mandan sobre los del equipo (PP gastados, movimientos prestados).
       var m = mezclar({ especie: '', movimientos: sv.__movs }, { movimientos: cl ? cl.moveTrack : [] }, 'completa');
       var bloque = bloqueMovs(tt, m.movimientos);
-      html = html.indexOf('<p class="tooltip-section"></p>') >= 0 ? html.replace('<p class="tooltip-section"></p>', bloque) : html + bloque;
+      // El motor ya pinta los movimientos vistos (moveTrack) del Pokémon en el campo: se sustituye esa sección entera.
+      var ini = html.lastIndexOf('<p class="tooltip-section">');
+      var fin = ini >= 0 ? html.indexOf('</p>', ini) : -1;
+      html = fin >= 0 ? html.slice(0, ini) + bloque + html.slice(fin + 4) : html + bloque;
     }
     return html;
   }
@@ -224,6 +336,40 @@
     var oculto = null;
     if (cl && typeof cl.item === 'string' && id(cl.item) === 'exists') { oculto = cl.item; cl.item = ''; }
     try { return origFicha.apply(this, arguments); } finally { if (oculto !== null) cl.item = oculto; }
+  };
+
+  // ─── Línea de habilidad: descripción y habilidad de la Mega ───────────
+  var escHtml = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  function descripcionDe(nombre, especie) {
+    var idioma = raiz.VisorIdioma && raiz.VisorIdioma.actual === 'es' ? 'es' : 'en';
+    var d = descripcionParcheada(nombre, especie, idioma);
+    if (!d && idioma === 'es' && raiz.VisorIdioma && raiz.VisorIdioma.descripcionHabilidad) d = raiz.VisorIdioma.descripcionHabilidad(nombre);
+    return d ? '<span class="ficha-desc">' + escHtml(d) + '</span>' : '';
+  }
+  var SEP = '\u0001';
+  var origHabilidad = BattleTooltips.prototype.getPokemonAbilityText;
+  BattleTooltips.prototype.getPokemonAbilityText = function (cl, sv, isActive) {
+    var t = origHabilidad.apply(this, arguments);
+    try {
+      if (!batalla || this.battle !== batalla || !t) return t;
+      var d = this.getPokemonAbilityData(cl, sv);
+      var esp = (cl && cl.speciesForme) || (sv && sv.speciesForme) || '';
+      // El motor supone que la «habilidad original» de una Mega es la oficial de la Mega; con datos del combate manda la petición.
+      if (sv && sv.baseAbility && t.indexOf('<small>Ability:</small>') === 0) {
+        var nombre = this.battle.dex.abilities.get(d.ability).name, base = this.battle.dex.abilities.get(sv.baseAbility).name;
+        t = t.replace(/ \(base: [^)]*\)/, base && base !== nombre ? ' (base: ' + escHtml(base) + ')' : '');
+      }
+      var extra = '';
+      if (t.indexOf('<small>Ability:</small>') === 0 && d.ability) extra += descripcionDe(d.ability, esp);
+      var mh = sv && sv.__megaHab;
+      if (mh && !/-mega/i.test(esp)) {
+        var nombreMega = this.battle.dex.abilities.get(mh).name || mh;
+        extra += '</p><p><small>Mega ability:</small> ' + escHtml(nombreMega) + descripcionDe(nombreMega, 'mega');
+      }
+      // Fuera del campo el motor separa habilidad y objeto con « / »: con descripción debajo no queda bien (se quita en componer).
+      t += extra + (extra && sv && !isActive ? SEP : '');
+    } catch (e) { /* la línea de siempre */ }
+    return t;
   };
 
   // Sin estadísticas conocidas (Gen 1-2, o la petición no las trae): no se pinta la línea.

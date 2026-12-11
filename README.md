@@ -66,7 +66,7 @@ Todos los mensajes son objetos con un campo `t`. El visor solo acepta mensajes d
 | `maquetacion` | `registro` (bool), `disposicion` (`abajo`\|`lado`\|`encima`: el registro es un panel sobre el campo), `anchoCampo` (0,4-1), `escalaMax` (1-4, tope de ampliación; 2 por omisión), `escalaRegistro` (bool: el texto del registro crece con el campo) | Cambia solo la maquetación (tamaño, registro a un lado o debajo, pantalla completa) sin reiniciar el combate: el fondo, las animaciones y el sonido no se repiten. `iniciar` sí recrea el combate (y sortea otro fondo). Solo si `capacidades` incluye `maquetacion`. |
 | `velocidad` | `v` (`normal`\|`rapida`\|`instantanea`) | Cambia la velocidad de las animaciones. |
 | `sonido` | `activo` (bool), `volumen` (0-100, por defecto 50), `musica` (bool, por defecto `false`) | Gritos de los Pokémon (y música, apagada por omisión) del motor. Por defecto silenciado. Solo suena si hay `VISOR.audio` (ver «Sonido»). |
-| `nombres` | `movimientos`, `habilidades`, `objetos` (`{id de Showdown: nombre en español}`) | Nombres en español para el registro, el bocadillo de habilidad y las fichas (con `idioma: es`). Mandarlo antes de `iniciar`. El visor no tiene tabla propia: salen de la Wiki de la web. |
+| `nombres` | `movimientos`, `habilidades`, `objetos` (`{id de Showdown: nombre en español}`); `descripciones: {habilidades: {id: texto}}` (descripción breve en español, para la línea de habilidad de las fichas) | Nombres en español para el registro, el bocadillo de habilidad y las fichas (con `idioma: es`). Mandarlo antes de `iniciar`. El visor no tiene tabla propia: salen de la Wiki de la web. |
 
 ### Aspecto: `tema`, tamaño, registro, idioma y retratos
 
