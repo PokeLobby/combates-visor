@@ -344,11 +344,14 @@
   }
 
   // Habilidad que tendrá al megaevolucionar: la configurada (si hay) o la oficial de la Mega de su piedra.
-  function megaHabilidad(especie, objeto, propia) {
+  function megaForma(especie, objeto) {
     if (!objeto || batalla.gen < 6) return '';
     var it = batalla.dex.items.get(objeto), ms = it && it.exists ? it.megaStone : null;
     if (!ms) return '';
-    var forma = typeof ms === 'string' ? ms : ms[batalla.dex.species.get(especie).baseSpecies] || ms[especie];
+    return (typeof ms === 'string' ? ms : ms[batalla.dex.species.get(especie).baseSpecies] || ms[especie]) || '';
+  }
+  function megaHabilidad(especie, objeto, propia) {
+    var forma = megaForma(especie, objeto);
     if (!forma) return '';
     if (propia) return String(propia);
     var sp = batalla.dex.species.get(forma);
@@ -422,7 +425,8 @@
       var mh = sv && sv.__megaHab;
       if (mh && !/-mega/i.test(esp)) {
         var nombreMega = this.battle.dex.abilities.get(mh).name || mh;
-        extra += '</p><p><small>Mega ability:</small> ' + escHtml(nombreMega) + descripcionDe(nombreMega, 'mega');
+        var formaMega = megaForma((sv && sv.speciesForme) || esp, sv && sv.item);
+        extra += '</p><p><small class="ficha-mega">Mega ability' + (formaMega ? ' (' + escHtml(formaMega) + ')' : '') + ':</small> <strong>' + escHtml(nombreMega) + '</strong>' + descripcionDe(nombreMega, 'mega');
       }
       // Fuera del campo el motor separa habilidad y objeto con « / »: con descripción debajo no queda bien (se quita en componer).
       t += extra + (extra && sv && !isActive ? SEP : '');

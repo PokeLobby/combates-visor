@@ -109,8 +109,8 @@ ok('descripciones de habilidad: solo texto sin HTML, por id', () => {
 
 ok('ficha: la habilidad de la Mega se traduce como la normal', () => {
   V.fijarNombres({ habilidades: { toughclaws: 'Garras Duras' } });
-  const h = V.fichaNombres('<small>Mega ability:</small> Tough Claws<span class="ficha-desc">x</span>');
-  assert.match(h, /Mega ability:<\/small> Garras Duras<span/, h);
+  const h = V.fichaNombres('<small class="ficha-mega">Mega ability (Mega-Tyranitar):</small> <strong>Tough Claws</strong><span class="ficha-desc">x</span>');
+  assert.match(h, /Mega-Tyranitar\):<\/small> <strong>Garras Duras<\/strong><span/, h);
 });
 
 console.log(n + ' pruebas');

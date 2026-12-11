@@ -495,7 +495,8 @@
     [/<small>HP:<\/small>/g, '<small>PS:</small>'],
     [/\(fainted\)/g, '(debilitado)'],
     [/<small>Ability:<\/small>/g, '<small>Habilidad:</small>'],
-    [/<small>Mega ability:<\/small>/g, '<small>Habilidad al megaevolucionar:</small>'],
+    [/<small class="ficha-mega">Mega ability \(([^)]*)\):<\/small>/g, '<small class="ficha-mega">Habilidad de la Mega ($1), al megaevolucionar:</small>'],
+    [/<small class="ficha-mega">Mega ability:<\/small>/g, '<small class="ficha-mega">Habilidad de la Mega, al megaevolucionar:</small>'],
     [/<small>Possible abilities:<\/small>/g, '<small>Habilidades posibles:</small>'],
     [/<small>Item:<\/small> None/g, '<small>Objeto:</small> Ninguno'],
     [/<small>Item:<\/small>/g, '<small>Objeto:</small>'],
@@ -619,7 +620,8 @@
   function fichaNombres(html) {
     return html
       .replace(/(<small>Item:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'obj'); })
-      .replace(/(<small>(?:Mega a|A)bility:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
+      .replace(/(<small>Ability:<\/small> )([^<(]*[^<( ])/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
+      .replace(/(<small class="ficha-mega">[^<]*<\/small> <strong>)([^<]*)/g, function (m, p, n) { return p + nombreEs(n, 'hab'); })
       .replace(/\(base: ([^)]+)\)/g, function (m, n) { return '(base: ' + nombreEs(n, 'hab') + ')'; })
       .replace(/(&#8226; )([^<]*?)(?= *<small>| *<br \/>| *$)/g, function (m, p, n) { return p + nombreEs(n, 'mov'); });
   }

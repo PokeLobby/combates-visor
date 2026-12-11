@@ -136,3 +136,8 @@ body.registro-lado .visor .battle-log {
   display: block; margin: 1px 0 3px; max-width: 100%; white-space: normal;
   font-size: 11px; line-height: 1.3; color: #555;
 }
+
+/* Fichas: la estadística que baja se ve (el estilo del motor es casi del color del texto) y el rótulo de la Mega destaca. */
+#tooltipwrapper .tooltip .stat-lowered { color: #c0201a; font-weight: bold; }
+#tooltipwrapper .tooltip .ficha-mega { color: #6a3fb5; font-weight: bold; }
+#tooltipwrapper .tooltip .ficha-mega + strong { color: #6a3fb5; }
