@@ -189,7 +189,64 @@
     return por;
   }
 
-  var Puro = { id: id, statsReales: statsReales, mezclar: mezclar, asignar: asignar, nivelValido: nivelValido, descripcionParcheada: descripcionParcheada, emparejarPropio: emparejarPropio, PARCHEADAS: PARCHEADAS };
+  // ─── Estadísticas efectivas: lo que el cliente no sabe de las habilidades parcheadas (api#104) ──────────
+  // Banco/Heroísmo (x1,5 Atq/AtEsp) y Cambio Táctico (intercambio real de Atq/Def y AtEsp/DefEsp) no existen en el
+  // cliente fuera de su especie original. Su estado se deduce del registro, que ven los dos jugadores y los espectadores:
+  //   Banco: «-activate|…|ability: Schooling» lo forma y «-end|…|ability: Schooling» lo deshace; reinicia al entrar.
+  //   Heroísmo: se activa al retirarse del campo sin haberse debilitado (la línea «switch»/«drag» que sustituye al Pokémon).
+  //   Cambio Táctico: sale en escudo; cada «-activate|…|ability: Stance Change» alterna filo/escudo; reinicia al entrar.
+  function claveIdent(s) {
+    var m = /^(p\d)[a-d]?:\s*(.*)$/.exec(String(s || '').trim());
+    return m ? m[1] + ': ' + m[2] : '';
+  }
+  function estadoPorLog(lineas) {
+    var est = {}, ocupa = {}, caidos = {};
+    function de(k) { return est[k] || (est[k] = { banco: false, heroe: false, filo: false }); }
+    for (var i = 0; i < lineas.length; i++) {
+      var l = lineas[i];
+      if (typeof l !== 'string' || l.charAt(0) !== '|') continue;
+      var t = l.split('|'), c = t[1], k = claveIdent(t[2]);
+      if (!k) continue;
+      if (c === 'switch' || c === 'drag') {
+        var hueco = /^p\d[a-d]/.exec(t[2]);
+        hueco = hueco ? hueco[0] : k;
+        var previo = ocupa[hueco];
+        if (previo && previo !== k && !caidos[previo]) de(previo).heroe = true;
+        ocupa[hueco] = k;
+        var e = de(k); e.banco = false; e.filo = false;
+      } else if (c === 'faint') caidos[k] = true;
+      else if (c === '-activate' || c === '-end') {
+        var ef = id(t[3]);
+        if (ef === 'abilityschooling') de(k).banco = c === '-activate';
+        else if (ef === 'abilitystancechange' && c === '-activate') de(k).filo = !de(k).filo;
+      }
+    }
+    return est;
+  }
+  /** Cambio Táctico: escudo = Def/DefEsp toman el mayor de cada par; filo = al revés (como `posicionar` de la arena). */
+  function intercambioTactico(stats, filo) {
+    var s = {}, k;
+    for (k in stats) s[k] = stats[k];
+    var mf = Math.max(stats.atk, stats.def), nf = Math.min(stats.atk, stats.def);
+    var me = Math.max(stats.spa, stats.spd), ne = Math.min(stats.spa, stats.spd);
+    s.atk = filo ? mf : nf; s.def = filo ? nf : mf; s.spa = filo ? me : ne; s.spd = filo ? ne : me;
+    return s;
+  }
+  /**
+   * Lo que añade la ficha a las estadísticas del cliente. datos = {habilidad, forma, enCampo, estado, stats}.
+   * Devuelve null si no hay nada, o {base: estadísticas tras el intercambio | null, mult: {atk, spa} | null}.
+   */
+  function extrasEstadisticas(d) {
+    var ab = id(d.habilidad);
+    if (ab !== 'schooling' && ab !== 'zerotohero' && ab !== 'stancechange') return null;
+    if (/-(mega|primal)/i.test(d.forma || '') || /^aegislash/i.test(d.forma || '')) return null; // megaevolucionado, sin efecto; Aegislash cambia de forma
+    var e = d.estado || {}, r = { base: null, mult: null };
+    if (ab === 'stancechange' && d.enCampo && d.stats) r.base = intercambioTactico(d.stats, !!e.filo);
+    if ((ab === 'schooling' && d.enCampo && e.banco) || (ab === 'zerotohero' && e.heroe)) r.mult = { atk: 1.5, spa: 1.5 };
+    return r.base || r.mult ? r : null;
+  }
+
+  var Puro = { id: id, statsReales: statsReales, mezclar: mezclar, asignar: asignar, nivelValido: nivelValido, descripcionParcheada: descripcionParcheada, emparejarPropio: emparejarPropio, estadoPorLog: estadoPorLog, intercambioTactico: intercambioTactico, extrasEstadisticas: extrasEstadisticas, PARCHEADAS: PARCHEADAS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Puro;
   if (!raiz || !raiz.BattleTooltips) { if (raiz) raiz.VisorFichas = Puro; return; }
 
@@ -246,7 +303,8 @@
     if (yaMega) { if (mh && !(cl.ability)) { o.ability = mh; o.baseAbility = mh; } }
     else o.__megaHab = mh;
     o.moves = [];
-    var base = batalla.dex.species.get(f.especie).baseStats;
+    var formaVivo = cl && /-(mega|primal)/i.test(cl.speciesForme || '') ? cl.speciesForme : f.especie; // megaevolucionado: estadísticas de la Mega
+    var base = batalla.dex.species.get(formaVivo).baseStats;
     var s = batalla.gen >= 3 ? statsReales(base, f.nivel, f.evs, f.ivs, raiz.BattleNatures && raiz.BattleNatures[f.naturaleza]) : null;
     o.stats = s; o.__sinStats = !s;
     o.__movs = (f.movimientos || []).slice();
@@ -377,6 +435,34 @@
   BattleTooltips.prototype.renderStats = function (cl, sv) {
     if (sv && sv.__sinStats && !(cl && cl.volatiles && cl.volatiles.transform)) return '';
     return origStats.apply(this, arguments);
+  };
+
+  // Estadísticas de la ficha con lo que el cliente no conoce (Banco, Heroísmo, Cambio Táctico).
+  var cacheLog = { n: -1, largo: -1, est: {} };
+  function estadoActual(b) {
+    var n = b.currentStep, largo = b.stepQueue.length;
+    if (cacheLog.b !== b || cacheLog.n !== n || cacheLog.largo !== largo) cacheLog = { b: b, n: n, largo: largo, est: estadoPorLog(b.stepQueue.slice(0, n)) };
+    return cacheLog.est;
+  }
+  var origModificadas = BattleTooltips.prototype.calculateModifiedStats;
+  BattleTooltips.prototype.calculateModifiedStats = function (cl, sv, soloNiveles) {
+    var ex = null;
+    try {
+      if (sv && sv.stats && sv.ident && batalla && this.battle === batalla) {
+        ex = extrasEstadisticas({
+          habilidad: sv.ability, forma: (cl && cl.speciesForme) || sv.speciesForme, stats: sv.stats,
+          enCampo: !!(cl && cl.side && cl.side.active && cl.side.active.indexOf(cl) >= 0),
+          estado: estadoActual(batalla)[claveIdent(sv.ident)],
+        });
+      }
+    } catch (e) { ex = null; }
+    if (!ex) return origModificadas.apply(this, arguments);
+    var antes = sv.stats;
+    if (ex.base) sv.stats = ex.base;
+    var r;
+    try { r = origModificadas.apply(this, arguments); } finally { sv.stats = antes; }
+    if (!soloNiveles && ex.mult) for (var k in ex.mult) r[k] = Math.floor(r[k] * ex.mult[k]);
+    return r;
   };
 
   // Iconos de la fila de equipo que aún no han salido: «ficha|lado|índice».

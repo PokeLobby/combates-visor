@@ -2,7 +2,7 @@
 // Pruebas de la parte pura de visor-fichas.js (sin navegador): node tools/pruebas-fichas.mjs
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const { mezclar, statsReales, asignar, emparejarPropio, descripcionParcheada, PARCHEADAS } = createRequire(import.meta.url)('../visor-fichas.js');
+const { mezclar, statsReales, asignar, emparejarPropio, descripcionParcheada, estadoPorLog, intercambioTactico, extrasEstadisticas, PARCHEADAS } = createRequire(import.meta.url)('../visor-fichas.js');
 
 const zard = {
   especie: 'Charizard', mote: 'Fuego', nivel: 50, objeto: 'Life Orb', habilidad: 'Blaze',
@@ -147,6 +147,56 @@ ok('PARCHEADAS: las 17 ids de formatos.ts (14 habilidades) tienen texto en los d
   const ids = ['disguise', 'iceface', 'battlebond', 'gulpmissile', 'stancechange', 'hungerswitch', 'terashift', 'teraformzero', 'shieldsdown', 'powerconstruct', 'schooling', 'zerotohero', 'commander', 'embodyaspectteal', 'embodyaspecthearthflame', 'embodyaspectwellspring', 'embodyaspectcornerstone'];
   assert.deepEqual(Object.keys(PARCHEADAS).sort(), ids.sort());
   for (const k of ids) assert.ok(PARCHEADAS[k].es.length > 20 && PARCHEADAS[k].en.length > 20, k);
+});
+
+// ─── Estadísticas efectivas (api#104) ───
+ok('Banco: «-activate» lo forma, «-end» lo deshace y al entrar se reinicia', () => {
+  const l = ['|switch|p1a: Snorlax|Snorlax, L50|100/100', '|-activate|p1a: Snorlax|ability: Schooling'];
+  assert.equal(estadoPorLog(l)['p1: Snorlax'].banco, true);
+  assert.equal(estadoPorLog([...l, '|-end|p1a: Snorlax|ability: Schooling'])['p1: Snorlax'].banco, false);
+  assert.equal(estadoPorLog([...l, '|switch|p1a: Blissey|Blissey|100/100', '|switch|p1a: Snorlax|Snorlax, L50|50/100'])['p1: Snorlax'].banco, false);
+});
+
+ok('Heroísmo: solo si se retira sin debilitarse (también con arrastre)', () => {
+  const ent = ['|switch|p2a: Snorlax|Snorlax, L50|100/100'];
+  assert.equal(estadoPorLog(ent)['p2: Snorlax'].heroe, false);
+  assert.equal(estadoPorLog([...ent, '|switch|p2a: Blissey|Blissey|100/100'])['p2: Snorlax'].heroe, true);
+  assert.equal(estadoPorLog([...ent, '|drag|p2a: Blissey|Blissey|100/100'])['p2: Snorlax'].heroe, true);
+  assert.equal(estadoPorLog([...ent, '|faint|p2a: Snorlax', '|switch|p2a: Blissey|Blissey|100/100'])['p2: Snorlax'].heroe, false);
+  assert.equal(estadoPorLog([...ent, '|switch|p2a: Blissey|Blissey|100/100', '|switch|p2a: Snorlax|Snorlax, L50|100/100'])['p2: Snorlax'].heroe, true);
+});
+
+ok('Cambio Táctico: cada aviso alterna filo/escudo y al entrar vuelve a escudo', () => {
+  const a = '|-activate|p1a: Snorlax|ability: Stance Change';
+  const ent = '|switch|p1a: Snorlax|Snorlax, L50|100/100';
+  assert.equal(estadoPorLog([ent])['p1: Snorlax'].filo, false);
+  assert.equal(estadoPorLog([ent, a])['p1: Snorlax'].filo, true);
+  assert.equal(estadoPorLog([ent, a, a])['p1: Snorlax'].filo, false);
+  assert.equal(estadoPorLog([ent, a, '|switch|p1a: Blissey|Blissey|100/100', ent])['p1: Snorlax'].filo, false);
+});
+
+const snor = { hp: 235, atk: 130, def: 85, spa: 85, spd: 130, spe: 50 };
+ok('Cambio Táctico: escudo y filo intercambian Atq/Def y AtEsp/DefEsp', () => {
+  assert.deepEqual(intercambioTactico(snor, false), { hp: 235, atk: 85, def: 130, spa: 85, spd: 130, spe: 50 });
+  assert.deepEqual(intercambioTactico(snor, true), { hp: 235, atk: 130, def: 85, spa: 130, spd: 85, spe: 50 });
+});
+
+ok('extras: Banco x1,5 solo en el campo y con el banco formado; Heroísmo también en la banca', () => {
+  const base = { habilidad: 'Schooling', forma: 'Snorlax', stats: snor, enCampo: true, estado: { banco: true } };
+  assert.deepEqual(extrasEstadisticas(base).mult, { atk: 1.5, spa: 1.5 });
+  assert.equal(extrasEstadisticas({ ...base, estado: { banco: false } }), null);
+  assert.equal(extrasEstadisticas({ ...base, enCampo: false }), null);
+  assert.deepEqual(extrasEstadisticas({ ...base, habilidad: 'Zero to Hero', enCampo: false, estado: { heroe: true } }).mult, { atk: 1.5, spa: 1.5 });
+  assert.equal(extrasEstadisticas({ ...base, habilidad: 'Zero to Hero', estado: {} }), null);
+});
+
+ok('extras: Cambio Táctico intercambia en el campo; Mega, Aegislash y otras habilidades, nada', () => {
+  const t = { habilidad: 'Stance Change', forma: 'Snorlax', stats: snor, enCampo: true, estado: { filo: false } };
+  assert.deepEqual(extrasEstadisticas(t).base, { hp: 235, atk: 85, def: 130, spa: 85, spd: 130, spe: 50 });
+  assert.equal(extrasEstadisticas({ ...t, enCampo: false }), null);
+  assert.equal(extrasEstadisticas({ ...t, forma: 'Tyranitar-Mega' }), null);
+  assert.equal(extrasEstadisticas({ ...t, forma: 'Aegislash' }), null);
+  assert.equal(extrasEstadisticas({ ...t, habilidad: 'Intimidate' }), null);
 });
 
 console.log(`${n} pruebas correctas`);
