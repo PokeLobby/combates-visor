@@ -296,7 +296,7 @@
     o.status = cl ? cl.status || '' : '';
     o.fainted = cl ? !!cl.fainted : false;
     o.item = m.objeto;
-    o.ability = m.habilidad; o.baseAbility = m.habilidadBase;
+    o.ability = m.habilidad; o.baseAbility = m.habilidadBase; o.__rival = true;
     // Habilidad al megaevolucionar (la del equipo congelado, si la web la manda, o la oficial de la Mega).
     var mh = megaHabilidad(f.especie, m.objeto, f.habilidadMega);
     var yaMega = !!cl && /-mega/i.test(cl.speciesForme || '');
@@ -430,10 +430,12 @@
       var d = this.getPokemonAbilityData(cl, sv);
       var esp = (cl && cl.speciesForme) || (sv && sv.speciesForme) || '';
       // El motor supone que la «habilidad original» de una Mega es la oficial de la Mega; con datos del combate manda la petición.
-      if (sv && sv.baseAbility && t.indexOf('<small>Ability:</small>') === 0) {
+      if (sv && sv.baseAbility && !sv.__rival && t.indexOf('<small>Ability:</small>') === 0) {
         var nombre = this.battle.dex.abilities.get(d.ability).name, base = this.battle.dex.abilities.get(sv.baseAbility).name;
         t = t.replace(/ \(base: [^)]*\)/, base && base !== nombre ? ' (base: ' + escHtml(base) + ')' : '');
       }
+      // Sin peticion (rival, espectador) la «original» de una Mega es solo la suposicion del dex: no se enseña.
+      else if (/-mega|-primal/i.test(esp)) t = t.replace(/ \((base|original): [^)]*\)/, '');
       var extra = '';
       if (t.indexOf('<small>Ability:</small>') === 0 && d.ability) extra += descripcionDe(d.ability, esp);
       var mh = sv && sv.__megaHab;
@@ -570,7 +572,7 @@
           nivel: n, lado: m.lado === 'p1' ? 'p1' : m.lado === 'p2' ? 'p2' : (lado === 'p1' ? 'p2' : 'p1'),
           equipo: m.equipo.map(function (p) {
             var base = { especie: String(p.especie || ''), mote: p.mote || '', nivel: p.nivel | 0 || 100, brillante: !!p.brillante };
-            return n === 'completa' ? Object.assign(base, { objeto: p.objeto || '', habilidad: p.habilidad || '', naturaleza: p.naturaleza || '', movimientos: p.movimientos || [], evs: p.evs || null, ivs: p.ivs || null }) : base;
+            return n === 'completa' ? Object.assign(base, { objeto: p.objeto || '', habilidad: p.habilidad || '', habilidadMega: p.habilidadMega || '', naturaleza: p.naturaleza || '', movimientos: p.movimientos || [], evs: p.evs || null, ivs: p.ivs || null }) : base;
           }),
         };
       }
