@@ -6,6 +6,8 @@ mete en un `<iframe>`. El visor **solo pinta**: recibe por `postMessage` las lí
 protocolo de Showdown y las anima. No se conecta a nada, no tiene login y no manda órdenes:
 la conexión con la arena, los botones, el teclado y el reloj son de la web.
 
+Sprites de megas de Z-A en `sprites-megas/` (créditos en [CREDITOS-SPRITES.md](CREDITOS-SPRITES.md)).
+
 Licencia **AGPLv3** (ver [LICENSE](LICENSE) y [AVISOS.md](AVISOS.md)). Basado en
 [smogon/pokemon-showdown-client](https://github.com/smogon/pokemon-showdown-client).
 
