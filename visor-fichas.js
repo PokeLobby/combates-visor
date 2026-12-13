@@ -408,6 +408,20 @@
     return d ? '<span class="ficha-desc">' + escHtml(d) + '</span>' : '';
   }
   var SEP = '\u0001';
+  // Con una Mega que tiene una sola habilidad en el dex del visor, el motor da por buena esa habilidad (ability = baseAbility) al
+  // cambiar de forma o volver de un cambio, y manda sobre la de la petición. Si la petición (la arena, que es quien manda) dice
+  // otra y el motor no ha visto ningún cambio de habilidad (ability = baseAbility), se usa la de la petición.
+  var origDatosHabilidad = BattleTooltips.prototype.getPokemonAbilityData;
+  BattleTooltips.prototype.getPokemonAbilityData = function (cl, sv) {
+    var d = origDatosHabilidad.apply(this, arguments);
+    try {
+      if (batalla && this.battle === batalla && cl && sv && sv.baseAbility && cl.ability &&
+          id(cl.ability) === id(cl.baseAbility) && id(sv.baseAbility) !== id(cl.baseAbility)) {
+        d.ability = sv.ability || sv.baseAbility; d.baseAbility = sv.baseAbility;
+      }
+    } catch (e) { /* ante cualquier duda, lo del motor */ }
+    return d;
+  };
   var origHabilidad = BattleTooltips.prototype.getPokemonAbilityText;
   BattleTooltips.prototype.getPokemonAbilityText = function (cl, sv, isActive) {
     var t = origHabilidad.apply(this, arguments);
